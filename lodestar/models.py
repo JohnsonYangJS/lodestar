@@ -151,6 +151,7 @@ class TrustReport:
     probe: ProbeResult | None = None
     reputation: ReputationSummary | None = None
     composite: float | None = None   # 0..100，信号缺失时为 None(未知)
+    coverage: float = 0.0            # 已测权重 / 全部权重，0..1；与分数一起读
     reasons: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -160,5 +161,6 @@ class TrustReport:
             "probe": self.probe.to_dict() if self.probe else None,
             "reputation": self.reputation.to_dict() if self.reputation else None,
             "composite": self.composite,
+            "coverage": self.coverage,
             "reasons": self.reasons,
         }

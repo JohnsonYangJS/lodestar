@@ -14,6 +14,7 @@ import unicodedata
 from datetime import datetime, timezone
 from typing import Any
 
+from .auth import AuthInfo, extract_auth
 from .models import (
     NOT_TESTED, AgentRecord, ProbeResult, ReputationSummary, VerificationResult,
 )
@@ -21,7 +22,9 @@ from .models import (
 BOUNDARY = (
     "信任边界：这是接入前判断依据、不是安全背书，不替你做接入决策；"
     "验签通过 ≠ 组织身份属实（本工具不核验密钥归属）≠ 输出可靠；"
-    "信号缺失给「未知」不给 0 分；执行端存活「未知」表示无可判定接口，不是「死」。"
+    "信号缺失给「未知」不给 0 分，综合分必须与证据覆盖一起读、覆盖不足不等于对象差；"
+    "鉴权一栏是卡片声明/自述的摘录、本工具不实测鉴权；"
+    "执行端存活「未知」表示无可判定接口，不是「死」。"
     "研究预览、本地优先，这是信任工具箱，不是门户。"
 )
 
@@ -108,13 +111,27 @@ def identity_cell() -> dict[str, str]:
     return _cell("unknown", "未核验")
 
 
-def composite_cell(record: AgentRecord, composite: float | None) -> dict[str, str]:
+def auth_cell(info: AuthInfo) -> dict[str, str]:
+    """鉴权一栏：只呈现卡片声明/自述，本工具不实测，未声明即如实标注。"""
+    if info.declared and info.schemes:
+        shown = "、".join(info.schemes[:3])
+        if len(info.schemes) > 3:
+            shown += f" 等{len(info.schemes)}项"
+        return _cell("warn", f"{shown}（卡片声明）")
+    return _cell("unknown", "未声明（卡片自述）")
+
+
+def composite_cell(record: AgentRecord, composite: float | None,
+                   coverage: float = 1.0) -> dict[str, str]:
     if record.source == "exec":
         return _cell("unknown", "未知（非 A2A）")
     if composite is None:
-        return _cell("unknown", "未知")
+        return _cell("unknown", "未知（证据不足）")
+    # 证据覆盖不足时按「未知」呈现：低分可能只是证据少，不等于对象差。
+    if coverage < 0.6:
+        return _cell("unknown", f"{composite:.0f}/100 · 证据覆盖{coverage:.0%}")
     state = "good" if composite >= 70 else "bad" if composite < 40 else "warn"
-    return _cell(state, f"{composite:.0f}/100")
+    return _cell(state, f"{composite:.0f}/100 · 覆盖{coverage:.0%}")
 
 
 def build_row(
@@ -125,10 +142,12 @@ def build_row(
     reputation: ReputationSummary | None = None,
     exec_alive: bool | None = None,
     composite: float | None = None,
+    coverage: float = 1.0,
     reasons: list[str] | None = None,
 ) -> dict[str, Any]:
     """把一个 Agent 的各层信号整理成呈现用的一行（纯函数）。"""
     is_exec = record.source == "exec"
+    auth = extract_auth(record)  # 只读摘录，不联网、不读凭据
     if is_exec:
         health = alive_cell(exec_alive)
         conf = _cell("unknown", "不适用")
@@ -146,11 +165,13 @@ def build_row(
         "provider": provider_text(record),      # 卡片自述的提供方（未做外部身份核验）
         "identity": identity_cell(),            # 密钥归属：本工具不核验，恒为未知
         "verify": verification_cell(verification),
+        "auth": auth_cell(auth),                # 卡片声明/自述，非工具实测
+        "auth_notes": auth.notes,               # 凭据保管线索（卡片自述）
         "health": health,
         "conformance": conf,
         "task": task,
         "reputation": reputation_cell(reputation),
-        "composite": composite_cell(record, composite),
+        "composite": composite_cell(record, composite, coverage),
         "why": why,
     }
 
@@ -162,11 +183,12 @@ TABLE_COLUMNS = [
     ("来源", "source", 6),
     ("身份归属", "identity", 12),
     ("签名", "verify", 10),
+    ("鉴权", "auth", 22),
     ("存活", "health", 18),
     ("合规", "conformance", 8),
     ("任务应答", "task", 15),
     ("信誉", "reputation", 15),
-    ("综合分", "composite", 17),
+    ("综合分", "composite", 24),
 ]
 
 
@@ -211,12 +233,17 @@ def render_report_text(row: dict[str, Any], *, verbose: bool = False) -> str:
         "",
     ]
     for label, key in (
-        ("身份归属", "identity"), ("签名", "verify"), ("存活", "health"),
-        ("结构合规", "conformance"), ("任务应答", "task"),
+        ("身份归属", "identity"), ("签名", "verify"), ("鉴权", "auth"),
+        ("存活", "health"), ("结构合规", "conformance"), ("任务应答", "task"),
         ("信誉", "reputation"), ("综合分", "composite"),
     ):
         cell = row[key]
         lines.append(f"{_pad(label, 10)}{mark(cell)} {cell['text']}")
+    if row.get("auth_notes"):
+        lines.append("")
+        lines.append("凭据保管（卡片自述，本工具未实测、未读取凭据）：")
+        for note in row["auth_notes"]:
+            lines.append(f"  - {note}")
     if row.get("why"):
         lines.append("")
         lines.append("判定依据：" + "；".join(row["why"]))
@@ -273,6 +300,7 @@ def render_html(rows: list[dict[str, Any]], generated_at: str | None = None) -> 
         "<div class=\"note\">用途：给「要不要接入这个第三方 Agent」提供依据，不是安全背书。"
         "✓ 可信迹象 · ! 需留意 · ✗ 异常 · ? 未知（灰底虚线，区别于「差」）。"
         "身份归属一栏恒为「未核验」——本工具不证明密钥属于声明的组织。"
+        "鉴权一栏是卡片声明/自述的摘录、本工具不实测；综合分必须与证据覆盖一起读，覆盖不足不等于对象差。"
         "原始 JSON 未展示，可用 --json 查看。</div>",
         "<table><thead><tr>",
     ]
@@ -294,6 +322,11 @@ def render_html(rows: list[dict[str, Any]], generated_at: str | None = None) -> 
                 out.append("<details><summary>判定依据</summary><ul>")
                 for reason in row["why"]:
                     out.append(f"<li>{html.escape(str(reason))}</li>")
+                out.append("</ul></details>")
+            if key == "auth" and row.get("auth_notes"):
+                out.append("<details><summary>凭据保管（卡片自述）</summary><ul>")
+                for note in row["auth_notes"]:
+                    out.append(f"<li>{html.escape(str(note))}</li>")
                 out.append("</ul></details>")
             out.append("</td>")
         out.append("</tr>")

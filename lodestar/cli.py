@@ -69,7 +69,7 @@ def _collect_rows(store, rep_path, *, jwks=None, timeout=4, live=False,
         report = build_report(rec, verification, pr, rep)
         rows.append(build_row(rec, verification=verification, probe=pr,
                               reputation=rep, composite=report.composite,
-                              reasons=report.reasons))
+                              coverage=report.coverage, reasons=report.reasons))
     return rows
 
 
@@ -260,7 +260,7 @@ def main(argv: list[str] | None = None) -> None:
             if as_json:
                 dump({"record": rec.to_dict(), "verification": None, "probe": None,
                       "exec_alive": alive, "reputation": rep.to_dict(),
-                      "composite": None, "reasons": row["why"]})
+                      "composite": None, "coverage": None, "reasons": row["why"]})
                 return
             print(render_report_text(row, verbose=args.verbose))
             if args.html:
@@ -277,7 +277,8 @@ def main(argv: list[str] | None = None) -> None:
             dump(report)
             return
         row = build_row(rec, verification=verification, probe=pr, reputation=rep,
-                        composite=report.composite, reasons=report.reasons)
+                        composite=report.composite, coverage=report.coverage,
+                        reasons=report.reasons)
         print(render_report_text(row, verbose=args.verbose))
         if args.html:
             Path(args.html).write_text(render_html([row]), encoding="utf-8")
