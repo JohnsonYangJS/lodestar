@@ -14,7 +14,7 @@
 - 本项目不调用任何付费服务；演示与自检无需外网（探测走本地 mock Agent）。
 
 ```bash
-git clone https://github.com/<your-account>/loadstar.git
+git clone https://github.com/JohnsonYangJS/loadstar.git
 cd loadstar
 python3 -m pip install -e .            # 或直接用 PYTHONPATH=. 运行
 python3 -m pip install pytest          # 仅测试需要
