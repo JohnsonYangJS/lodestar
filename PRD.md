@@ -25,6 +25,12 @@
 
 **角色定位（接入方工具，不是被查方认证）**：lodestar 装在**接入方**一侧，输入是陌生第三方的 Agent Card / `server.json`，输出是「要不要接入它」的判断依据；报告的读者是接入方，**不是被检查方**。被检查方给自己出一份「可信报告」属于自证、没有意义，不在产品范围内。「某 Agent 装了 lodestar」只说明它的调用方想查它，不代表它可信。
 
+**价值边界（写实，按 2026-12-16 真实生态只读试点）**：
+- 现在能做：把陌生 Agent 的描述抓回来、判断地址当前能否访问与字段是否齐全、排除连描述都拿不到的对象、生成可交给同事一起核查的离线判断报告。
+- 现在做不到：判断对方身份真假（身份归属设计上恒为「未核验」）、判断历史是否可靠（无跨组织信誉源）、判断是否该接入（综合分不是安全背书）。
+- 报告逐项字段：`声明提供方`（卡片自述）/ `身份归属`（恒未核验）/ `签名`（只证明完整性）/ `存活` / `结构合规` / `任务应答`（第三方只读检查恒为「未测」）/ `信誉`（无真实调用即「无记录」）/ `综合分`（信号汇总，非「通过即可放心」）。结论三态 `✓ / ✗ / ?`，`?` 为未知、不是 0 分。
+- 涉及真实第三方的负面观测均为某次观测（带日期）的事实，不是对那家公司的评价。
+
 **核心场景（用一句话串起来）**：
 > 我手里有一批来自不同协议（A2A Agent Card、MCP server.json）的 Agent 描述；我想在本地把它们摄取进来，校验结构、核验签名、主动探测它们是不是真的活着且能应答，按自然语言意图检索出候选，再用可移植的信誉记录辅助决策——整个过程可自建、可审计、不依赖任何中心服务。
 
@@ -69,11 +75,11 @@ MVP 只能验证工程可行性与信号准确性，**不能验证冷启动/网�
 5. **信誉层（reputation）**
    - 追加式（append-only）事件：`{ts, subject, rating(0–5), reviewer, note, task_ref, kind}`。
    - 聚合：计数、均值、简单可信度调整分。
-   - 综合信任分（可解释、可调权重）：签名 20% + conformance 15% + task_conformance 25% + 信誉 25% + 存活 15%，全部缺失时给"未知"而非 0 分。
+   - 综合信任分（可解释、可调权重）：签名 20% + conformance 15% + task_conformance 25% + 信誉 25% + 存活 15%。设计意图是全部缺失时给"未知"而非 0 分；但当前实现有已知偏差（见第 11 节），本轮不改算法，只如实记录。
 
 6. **接口层（CLI + MCP server）**
    - CLI：`init / ingest / verify / probe / search / repute / report / sign / mock-agent / mcp`。
-   - MCP server：最小 stdio JSON-RPC（`initialize` / `tools/list` / `tools/call`），暴露 `search_agents`、`get_agent`、`list_agents`、`verify_agent`、`probe_agent`、`record_reputation` 六个工具，可直接被 Claude Code / Codex 等挂载。
+   - MCP server：最小 stdio JSON-RPC（`initialize` / `tools/list` / `tools/call`），暴露 `search_agents`、`get_agent`、`list_agents`、`verify_agent`、`probe_agent`、`discover_exec_endpoints`、`probe_exec_agent`、`record_reputation` 八个工具，可直接被 Claude Code / Codex 等挂载。
 
 ### 3.2 明确不做（防止放大范围）
 
@@ -161,3 +167,22 @@ a2a-registry 覆盖"目录 + 探活"；MCP Registry 覆盖"元数据登记"；AG
 - AGNTCY 审计：https://llm4agents.com/blog/agntcy-agent-directory-oasf-discovery （2026-08-06）；https://cloudparts.dev/technologies/agntcy （2026-10-28）；https://skyao.net/learning-ai-agent-protocol/identity/agntcy
 - MCP Registry：https://modelcontextprotocol.info/registry/about/ （2026-12-16 访问）
 - 信誉/评分：https://mcp-trust.com/v2 ；https://www.agent-layers.com/methodology/trust ；https://agentgraph.co/state-of-agent-security-2026-v1.pdf ；https://agentforge.community/en/blog/trust-layer-launch ；https://agent-stars.com/about
+
+## 11. 真实生态只读试点与已知缺口（2026-12-16）
+
+> 事实来源：[`docs/third-party-findings.md`](docs/third-party-findings.md)。对象来自 A2A Registry 与 MCP 官方 Registry，全程只读（仅 HTTPS GET，未向任何第三方发送任务、未登录、未带凭据）。原始响应与逐条记录只在本地，不进公开仓库。以下负面观测是 **2026-12-16 某次观测的事实**，只描述当时的可达性与字段状态，**不是对任何被检对象的评价或可信度结论**。
+
+**试点结果（12 个真实对象）**：2 / 12 因描述取不到能给出明确否定（不应接入）；10 / 12 只能停留在「地址通、JSON 能解析、字段齐、无签名、无信誉、未实测调用」，综合分整齐落在 60/100；0 / 12 能给出肯定结论。签名 12 / 12 未签名、身份归属设计上恒未核验、任务应答未测、信誉无记录，是「未知」的主要来源。
+
+**暴露的缺口（如实记录，不夸大）**：
+- 综合分千篇一律：10 个可达对象全是 60/100，不区分实质差别，容易被误读为有意义的评级。
+- 注册表已有的权威状态被丢弃：MCP `server.json` 外层的 `_meta.status`（`deprecated`）、A2A Registry 内嵌的 `uptime` / `is_healthy` / `task_conformance` 观测在归一化时未进入报告。
+- 口径冲突：部分对象在注册表记为 `conformance=false`，本工具的最小 schema 校验却判「通过」；「卡片可达」被高估（有的对象只有 npm 包、无远端端点仍显示可达）。
+- 实时探测与注册表历史观测可能相反，报告未提示以哪个为准。
+
+**下一步优先级**：第一优先——关键信号缺失时综合分不再以数字呈现，改显示「未知（关键信号不足）」，让报告与自身声明的边界一致（**本轮不改算法**）；第二优先——把来源侧已有的权威状态纳入摄取并标注「来自注册表、非本工具实测」。
+
+**一行话安装（接入方宿主用，与 README / 官网 / 安装说明逐字一致）**：
+```
+请阅读以下说明并帮我在本机安装 lodestar：它装在我们（接入方）这一侧，用来在调用陌生第三方 Agent 之前检查对方、出接入前判断报告，不是给我们自己出可信证书。说明：https://github.com/JohnsonYangJS/lodestar/blob/main/workbuddy-onboarding/INSTALL_FOR_AGENTS.md
+```

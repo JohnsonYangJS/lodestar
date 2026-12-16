@@ -11,7 +11,7 @@
 2. 用真实的 ACP initialize 握手给出存活信号（ExecProbeResult），
    与 A2A 的 is_healthy 区分开，避免「活着但不是 A2A」被误判成死。
 
-严格的安全边界（与 evidence/real-endpoints-2026-12-16 一致）：
+严格的安全边界（研究预览阶段始终遵守）：
 - 不读、不打印、不外发任何 token / 密钥 / 凭据内容；不登录任何账号。
 - 只做 ACP 协议握手（initialize），不发送模型提示、不产生调用费用。
 - stderr 一律丢弃，避免日志文本夹带凭据；只取 stdout 首行等公开字段。
