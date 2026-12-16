@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="lodestar — 装在接入方一侧的接入前检查工具。在调用陌生第三方 Agent 之前，抓回对方描述、判断能否访问、生成接入前判断报告。研究预览，本地优先，不是安全背书，也不是给自己出的证书。">
+  <title>lodestar — 接入陌生 Agent 之前，先查清对方</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="lodestar 首页">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <span class="brand-name">lodestar</span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="#what">它是什么</a>
+      <a href="#report">报告样例</a>
+      <a href="#findings">真实现状</a>
+      <a href="#use">怎么用</a>
+      <a href="#boundary">信任边界</a>
+      <a class="nav-gh" href="https://github.com/JohnsonYangJS/lodestar" target="_blank" rel="noopener noreferrer">GitHub 仓库 ↗</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 首屏：定稿的一句话 + 一键复制 -->
+    <section class="hero">
+      <div class="hero-inner">
+        <p class="eyebrow"><span class="dot"></span> 研究预览 · 本地优先 · 装在接入方这一侧</p>
+        <h1 class="hero-title">你要接一个陌生 Agent？<br>先查清<span class="accent">对方</span>，再决定。</h1>
+        <p class="hero-sub">
+          <strong>lodestar</strong> 是<strong>接入方一侧的接入前检查工具</strong>：装在「要去调用陌生第三方 Agent」的这一方。
+          输入是对方的 Agent Card 或 MCP <code>server.json</code>，输出是一份「要不要接入它」的判断依据——报告读者是你（接入方），<strong>不是被检查的对方</strong>。
+          它查的是对方，<strong>不是给你自己出的可信证书</strong>；也不是门户，不做广播、支付或联邦发现。
+        </p>
+
+        <div class="copy-card">
+          <div class="copy-card-head">
+            <span class="copy-label">发给你的 Agent</span>
+            <span class="copy-hint">复制整句，连说明链接一起发出去</span>
+          </div>
+          <div class="copy-row">
+            <code class="copy-text" id="agent-line">请阅读以下说明并帮我在本机安装 lodestar：它装在我们（接入方）这一侧，用来在调用陌生第三方 Agent 之前检查对方、出接入前判断报告，不是给我们自己出可信证书。说明：https://github.com/JohnsonYangJS/lodestar/blob/main/workbuddy-onboarding/INSTALL_FOR_AGENTS.md</code>
+            <button class="copy-btn" id="copy-btn" type="button" aria-label="复制这句话">复制</button>
+          </div>
+          <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
+        </div>
+        <p class="hero-foot">这句话是给<strong>要接入第三方的那一方的宿主</strong>看的。它会按说明为当前宿主装一个用户级 CLI 启动器与一个 Skill，并初始化独立数据目录——不需要 sudo、不登录账号、不读取任何凭据，也不改 <code>~/.workbuddy</code> 之类的宿主私有目录。</p>
+      </div>
+    </section>
+
+    <!-- 支持的宿主 -->
+    <section class="section" id="hosts">
+      <div class="section-head">
+        <span class="kicker">HOSTS</span>
+        <h2>支持的宿主</h2>
+        <p>只列已验证可接入、或正在试点的宿主。宿主装上它，是为了自己要去调用第三方 Agent 时做接入前检查。</p>
+      </div>
+      <div class="host-grid">
+        <div class="host-card verified">
+          <span class="host-tag">已验证</span>
+          <h3>Claude Code</h3>
+          <p>按宿主名安装 CLI 与 Skill。</p>
+        </div>
+        <div class="host-card verified">
+          <span class="host-tag">已验证</span>
+          <h3>Codex</h3>
+          <p>按宿主名安装 CLI 与 Skill。</p>
+        </div>
+        <div class="host-card verified">
+          <span class="host-tag">已验证</span>
+          <h3>OpenClaw</h3>
+          <p>按宿主名安装 CLI 与 Skill。</p>
+        </div>
+        <div class="host-card verified">
+          <span class="host-tag">已验证</span>
+          <h3>MiniMax Code</h3>
+          <p>按宿主名安装 CLI 与 Skill。</p>
+        </div>
+        <div class="host-card verified">
+          <span class="host-tag">已验证</span>
+          <h3>DSH</h3>
+          <p>按宿主名安装 CLI 与 Skill。</p>
+        </div>
+        <div class="host-card pilot">
+          <span class="host-tag">试点中</span>
+          <h3>WorkBuddy</h3>
+          <p>GUI 桌面版本机无可驱动接口，走 CLI + Skill 的裸 CLI 路线，不驱动界面、不改 <code>~/.workbuddy</code>；官方 headless 入口待出后另行评估。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 它是什么（接入方视角） -->
+    <section class="section alt" id="what">
+      <div class="section-head">
+        <span class="kicker">WHAT IT IS</span>
+        <h2>它是什么：装在你这一侧的接入前检查</h2>
+        <p>不是被检查方给自己贴的认证徽章——那叫自证。它是你（接入方）在调用一个陌生第三方之前，把对方的描述抓回来、逐项看清的一条本地流水线。</p>
+      </div>
+      <div class="feature-grid">
+        <div class="feature">
+          <span class="fnum">01</span>
+          <h3>拿到描述</h3>
+          <p>把对方给的 Agent Card / MCP Registry 的 <code>server.json</code> 抓回来、解析成统一字段；连描述都拿不到，就是最明确的否定信号。</p>
+        </div>
+        <div class="feature">
+          <span class="fnum">02</span>
+          <h3>验签</h3>
+          <p>JCS 规范化 + JWS 核验，检查卡片有没有被改动、签名者是否持钥。只证明完整性，不证明密钥属于声明的组织。</p>
+        </div>
+        <div class="feature">
+          <span class="fnum">03</span>
+          <h3>只读探活</h3>
+          <p>看地址当前能否访问、字段是否齐全。查真实第三方时只读、不向对方发送真实任务，避免被当成探测攻击。</p>
+        </div>
+        <div class="feature">
+          <span class="fnum">04</span>
+          <h3>检索与信誉</h3>
+          <p>本地语义检索按意图找候选；信誉只在确有真实调用结果时记录，没有事件就是「无记录」，不是 0 分。</p>
+        </div>
+        <div class="feature">
+          <span class="fnum">05</span>
+          <h3>判断依据</h3>
+          <p>产出一份接入前判断报告，逐项回答「它是谁 / 密钥是不是它的 / 卡有没有被改 / 活不活 / 应答吗 / 有无信誉」。</p>
+        </div>
+        <div class="feature">
+          <span class="fnum">06</span>
+          <h3>交给同事</h3>
+          <p>终端摘要 + 单文件离线 HTML，可直接交给一起做接入决策的人看；CLI 与 stdio MCP server 两种形态可挂载。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 报告样例（真实字段） -->
+    <section class="section" id="report">
+      <div class="section-head">
+        <span class="kicker">REPORT SAMPLE</span>
+        <h2>报告里有什么（真实字段）</h2>
+        <p>下面是逐项字段的样子。样例对象为占位示例，不代表任何真实公司。每个结论都带边界；<code>?</code> 表示「未知」，不是「差」、也不是 0 分。</p>
+      </div>
+      <div class="report-card">
+        <table class="report-table">
+          <thead>
+            <tr><th>报告字段</th><th>样例值</th><th>它回答什么 / 边界</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>声明提供方</td><td>卡片自述</td><td>对方自称是谁，未做外部身份核验。</td></tr>
+            <tr><td>身份归属</td><td><span class="tag-unknown">未核验（恒）</span></td><td>本工具不证明密钥属于声明的组织。</td></tr>
+            <tr><td>签名</td><td><span class="tag-unknown">未签名</span> / 通过</td><td>只证明卡片完整、签名者持钥，≠ 身份属实。</td></tr>
+            <tr><td>存活</td><td><span class="tag-ok">可达</span> / <span class="tag-bad">不可达</span></td><td>地址当前能否访问；只读检查不发真实任务。</td></tr>
+            <tr><td>结构合规</td><td>通过 / <span class="tag-unknown">未核</span></td><td>字段是否齐全；抓取失败时标「未核」而非「不通过」。</td></tr>
+            <tr><td>任务应答</td><td><span class="tag-unknown">未测（只读）</span></td><td>查第三方一律不测，不当 0 分计入。</td></tr>
+            <tr><td>信誉</td><td><span class="tag-unknown">无记录</span></td><td>没有真实调用事件，不是 0 分。</td></tr>
+            <tr><td>综合分</td><td>60/100 或 <span class="tag-unknown">未知</span></td><td>信号汇总，<strong>不是「通过即可放心」</strong>，不替你做接入决策。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="callout">注意：当前实现在关键信号缺失时综合分仍会给出数字（真实试点中可达对象整齐 60/100），这是一个<strong>已知问题</strong>，也是下一步最该修的一项；本轮未改算法。详见下方「真实现状」与仓库文档。</p>
+    </section>
+
+    <!-- 真实现状 -->
+    <section class="section alt" id="findings">
+      <div class="section-head">
+        <span class="kicker">FINDINGS · 2026-12-16</span>
+        <h2>真实现状：一次只读试点的结果</h2>
+        <p>对 A2A Registry 与 MCP 官方 Registry 的 12 个真实对象做过只读检查，全程只发 HTTPS GET、未向任何第三方发送任务。以下是对 2026-12-16 某次观测的事实记录，不是对任何一家公司的评价；对象状态可能随时间变化。</p>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><span class="stat-n">12</span><span class="stat-l">真实对象 · 全程只读</span></div>
+        <div class="stat"><span class="stat-n">2/12</span><span class="stat-l">描述取不到 → 明确否定（不该接）</span></div>
+        <div class="stat"><span class="stat-n">10/12</span><span class="stat-l">只能停在「地址通、字段齐」</span></div>
+        <div class="stat"><span class="stat-n">0/12</span><span class="stat-l">能给出肯定结论（可信、可放心接入）</span></div>
+      </div>
+      <div class="findings-detail">
+        <p><strong>「未知」的主要来源</strong>：签名 12/12 未签名；身份归属设计上恒未核验；任务应答未测；信誉无记录。</p>
+        <p><strong>暴露的缺口</strong>：10 个可达对象综合分整齐落在 60/100，不区分实质差别；注册表已有的 <code>deprecated</code> / <code>uptime</code> / <code>task_conformance</code> 信号未进入报告；「卡片可达」被高估；最小 schema 校验口径比注册表宽松。</p>
+        <p><strong>所以现在能做什么</strong>：把陌生 Agent 的描述抓回来、判断当前能否访问与字段是否齐全、排除连描述都拿不到的对象、生成可交给同事一起核查的判断依据。<strong>还做不到</strong>：判断身份真假、历史可靠性、是否该接入。</p>
+        <p class="callout">实测数据如实呈现，不编造、不写成「通过即可放心」。完整记录见仓库 <a href="https://github.com/JohnsonYangJS/lodestar/blob/main/docs/third-party-findings.md" target="_blank" rel="noopener noreferrer">docs/third-party-findings.md ↗</a>（原始响应与逐条记录不进公开仓库）。</p>
+      </div>
+    </section>
+
+    <!-- 怎么用 -->
+    <section class="section" id="use">
+      <div class="section-head">
+        <span class="kicker">HOW TO USE</span>
+        <h2>怎么用</h2>
+        <p>最短路径：把首屏那句话发给你的 Agent，它会按安装说明完成安装。</p>
+      </div>
+      <ol class="steps">
+        <li>
+          <span class="step-n">1</span>
+          <div>
+            <h3>复制首屏那句话</h3>
+            <p>连同安装说明链接发给你的 Agent，明确说你要接入第三方 Agent、想先做接入前检查。</p>
+          </div>
+        </li>
+        <li>
+          <span class="step-n">2</span>
+          <div>
+            <h3>Agent 按说明安装</h3>
+            <p>克隆公开仓库并安装用户级 CLI 与 Skill，为当前宿主初始化独立数据目录。不 sudo、不登录、不读凭据。</p>
+          </div>
+        </li>
+        <li>
+          <span class="step-n">3</span>
+          <div>
+            <h3>验证并上手</h3>
+            <pre class="cmd"><code>$HOME/.local/bin/lodestar --version
+$HOME/.local/bin/lodestar list</code></pre>
+            <p>再拿一张<strong>第三方</strong>的 Agent Card / <code>server.json</code>，用 <code>lodestar ingest</code> → <code>report</code> → <code>overview --html</code> 出报告。完整命令见<a href="https://github.com/JohnsonYangJS/lodestar/blob/main/workbuddy-onboarding/INSTALL_FOR_AGENTS.md" target="_blank" rel="noopener noreferrer">安装说明 ↗</a>。</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- 信任边界 -->
+    <section class="section alt" id="boundary">
+      <div class="section-head">
+        <span class="kicker">BOUNDARIES</span>
+        <h2>信任边界（请如实理解）</h2>
+        <p>这些限制是刻意设计的，不是缺陷；转述报告时必须原样带上。</p>
+      </div>
+      <div class="boundary-grid">
+        <div class="boundary">
+          <h3>查的是对方，不是给你出证书</h3>
+          <p>报告读者是接入方。某 Agent「装了 lodestar」只说明它的调用方想查它，不代表它可信；被检查方给自己出报告等于自证，不在产品范围内。</p>
+        </div>
+        <div class="boundary">
+          <h3>验签通过 ≠ 身份属实 ≠ 输出可靠</h3>
+          <p>签名核验只说明卡片完整、签名者持有密钥；不代表密钥属于声明的 provider，更不代表 Agent 的输出可信。</p>
+        </div>
+        <div class="boundary">
+          <h3>综合分不是放行结论</h3>
+          <p>综合分只是信号汇总，不是安全背书；设计意图是信号缺失给「未知」而非 0 分，当前实现仍有例外（见真实现状），不要当成「通过即可放心」。</p>
+        </div>
+        <div class="boundary">
+          <h3>研究预览，本地优先</h3>
+          <p>处于早期验证阶段，接口与数据格式可能变化；用于可行性与信号准确性验证，不等于生产级信任服务。不做门户、广播、支付或联邦发现。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 仓库 -->
+    <section class="section repo">
+      <div class="repo-inner">
+        <div>
+          <span class="kicker">OPEN SOURCE</span>
+          <h2>代码是公开的</h2>
+          <p>厂商中立、可自建。克隆、阅读、自行部署，不需要账号。</p>
+        </div>
+        <a class="repo-btn" href="https://github.com/JohnsonYangJS/lodestar" target="_blank" rel="noopener noreferrer">
+          github.com/JohnsonYangJS/lodestar <span>↗</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span class="brand-mark" aria-hidden="true">✦</span>
+    <span>lodestar · 研究预览 · 本地优先 · 装在接入方一侧</span>
+    <a href="https://github.com/JohnsonYangJS/lodestar" target="_blank" rel="noopener noreferrer">仓库 ↗</a>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
