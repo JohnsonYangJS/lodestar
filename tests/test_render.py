@@ -8,11 +8,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from lodestar.models import (  # noqa: E402
-    AgentRecord, ProbeResult, ReputationSummary, VerificationResult,
+    NOT_TESTED, AgentRecord, ProbeResult, ReputationSummary, VerificationResult,
 )
 from lodestar.render import (  # noqa: E402
-    alive_cell, build_row, composite_cell, health_cell, render_html,
-    render_report_text, render_table, reputation_cell, verification_cell,
+    alive_cell, build_row, composite_cell, conformance_cell, health_cell,
+    render_html, render_report_text, render_table, reputation_cell, task_cell,
+    verification_cell,
 )
 
 
@@ -52,6 +53,20 @@ def test_reputation_missing_vs_bad():
     assert reputation_cell(ReputationSummary())["state"] == "unknown"
     assert reputation_cell(ReputationSummary(count=1, adjusted=1.0))["state"] == "bad"
     assert reputation_cell(ReputationSummary(count=1, adjusted=5.0))["state"] == "good"
+
+
+def test_untested_task_is_unknown_not_bad():
+    p = ProbeResult(is_healthy=True, conformance=True, task_category=NOT_TESTED)
+    assert task_cell(p)["state"] == "unknown"
+    assert "未测" in task_cell(p)["text"]
+    assert health_cell(p)["state"] == "warn"
+    assert "未测" in health_cell(p)["text"]
+
+
+def test_unchecked_conformance_is_unknown_not_failed():
+    p = ProbeResult(conformance=False, conformance_tested=False)
+    assert conformance_cell(p)["state"] == "unknown"
+    assert "未核" in conformance_cell(p)["text"]
 
 
 def test_identity_is_always_unknown_and_provider_is_self_declared():

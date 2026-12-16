@@ -11,6 +11,11 @@ def utcnow() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+# 任务应答未测（例如对第三方只做只读检查，不发送真实任务）。
+# 与「任务失败」区分：未测不参与打分，呈现为「未知」而非 0 分。
+NOT_TESTED = "NOT_TESTED"
+
+
 @dataclass
 class Skill:
     id: str
@@ -86,6 +91,7 @@ class VerificationResult:
 class ProbeResult:
     is_healthy: bool = False
     conformance: bool = False
+    conformance_tested: bool = True     # False=摄取失败，结构未核（不是「不通过」）
     task_conformance: bool = False
     task_category: str = "NOT_PROBED"
     checked_at: str = field(default_factory=utcnow)

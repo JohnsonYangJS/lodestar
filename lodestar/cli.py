@@ -37,7 +37,16 @@ def _derive_card_uri(record) -> str | None:
     return None
 
 
-def _collect_rows(store, rep_path, *, jwks=None, timeout=4, live=False):
+def _card_uri_for(record) -> str | None:
+    """只读探活优先用摄取时的公开来源地址；本地来源再回退到端点推导。"""
+    src = getattr(record, "source_uri", "") or ""
+    if src.startswith(("http://", "https://")):
+        return src
+    return _derive_card_uri(record)
+
+
+def _collect_rows(store, rep_path, *, jwks=None, timeout=4, live=False,
+                  passive=False):
     """汇总全部 Agent 的呈现行；执行端默认用发现时的 ACP 快照，避免卡顿。"""
     from .exec_adapter import probe_exec
     rows = []
@@ -55,7 +64,8 @@ def _collect_rows(store, rep_path, *, jwks=None, timeout=4, live=False):
         v = verify_card(rec.raw, jwks=jwks)
         verification = VerificationResult(
             status=v["status"], verified_count=v["verified_count"], details=v["details"])
-        pr = probe_record(rec, card_uri=_derive_card_uri(rec), timeout=timeout)
+        pr = probe_record(rec, card_uri=_card_uri_for(rec), timeout=timeout,
+                          passive=passive)
         report = build_report(rec, verification, pr, rep)
         rows.append(build_row(rec, verification=verification, probe=pr,
                               reputation=rep, composite=report.composite,
@@ -97,6 +107,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("id")
     sp.add_argument("--card-uri", help="覆盖卡片地址（本地探测用）")
     sp.add_argument("--timeout", type=int, default=4)
+    sp.add_argument("--passive", action="store_true",
+                    help="只读检查：不向端点发送真实任务（用于陌生第三方）")
 
     sp = sub.add_parser("search", help="语义意图检索")
     sp.add_argument("query")
@@ -120,12 +132,16 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--json", action="store_true", help="输出原始 JSON")
     sp.add_argument("--html", metavar="PATH", help="另存单文件离线 HTML 报告")
     sp.add_argument("--verbose", action="store_true", help="附带提示信息")
+    sp.add_argument("--passive", action="store_true",
+                    help="只读检查：不向端点发送真实任务（用于陌生第三方）")
 
     sp = sub.add_parser("overview", help="一眼看懂的信任摘要（全部 Agent）")
     sp.add_argument("--jwks", help="验签公钥；不传则签名标为未核签")
     sp.add_argument("--timeout", type=int, default=4)
     sp.add_argument("--live", action="store_true",
                     help="重新对执行端做 ACP 握手（默认用发现时快照）")
+    sp.add_argument("--passive", action="store_true",
+                    help="只读检查：不向端点发送真实任务（用于陌生第三方）")
     sp.add_argument("--json", action="store_true", help="输出原始 JSON")
     sp.add_argument("--html", metavar="PATH", help="另存单文件离线 HTML 报告")
 
@@ -201,7 +217,8 @@ def main(argv: list[str] | None = None) -> None:
         if not rec:
             dump({"error": "not found", "id": args.id})
             return
-        dump(probe_record(rec, card_uri=args.card_uri, timeout=args.timeout))
+        dump(probe_record(rec, card_uri=args.card_uri or _card_uri_for(rec),
+                          timeout=args.timeout, passive=args.passive))
     elif cmd == "search":
         hits = search(store.all(), args.query, args.top_k, args.min_score)
         out = []
@@ -253,7 +270,8 @@ def main(argv: list[str] | None = None) -> None:
         v = verify_card(rec.raw, jwks=args.jwks)
         verification = VerificationResult(
             status=v["status"], verified_count=v["verified_count"], details=v["details"])
-        pr = probe_record(rec, card_uri=args.card_uri, timeout=args.timeout)
+        pr = probe_record(rec, card_uri=args.card_uri or _card_uri_for(rec),
+                          timeout=args.timeout, passive=args.passive)
         report = build_report(rec, verification, pr, rep)
         if as_json:
             dump(report)
@@ -266,7 +284,8 @@ def main(argv: list[str] | None = None) -> None:
             print(f"HTML 报告已写入: {args.html}")
     elif cmd == "overview":
         rows = _collect_rows(store, rep_path, jwks=args.jwks,
-                             timeout=args.timeout, live=args.live)
+                             timeout=args.timeout, live=args.live,
+                             passive=args.passive)
         if args.global_json or args.json:
             dump(rows)
         else:

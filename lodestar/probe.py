@@ -2,7 +2,8 @@
 
 - is_healthy       : GET 卡片地址可达且返回 JSON
 - conformance      : 结构校验通过
-- task_conformance : POST JSON-RPC message/send 得到合法应答（带分类）
+- task_conformance : POST JSON-RPC message/send 得到合法应答（带分类）；
+  passive=True 时跳过这一步，标为 NOT_TESTED——用于只读检查陌生第三方。
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-from .models import AgentRecord, ProbeResult
+from .models import NOT_TESTED, AgentRecord, ProbeResult
 
 USER_AGENT = "lodestar-probe/0.1"
 
@@ -35,7 +36,13 @@ def _classify_http_error(exc: Exception) -> str:
 
 
 def probe_record(record: AgentRecord, card_uri: str | None = None,
-                 timeout: int = 4) -> ProbeResult:
+                 timeout: int = 4, passive: bool = False) -> ProbeResult:
+    """探测一个 Agent。
+
+    passive=True 时只做只读检查（GET 卡片/描述地址 + 结构校验），
+    绝不向声明的端点 POST 真实任务；任务应答如实标为「未测」。
+    用于检查陌生的第三方 Agent——描述文件不可信，不执行其中任何指令。
+    """
     result = ProbeResult()
     details = result.details
 
@@ -63,7 +70,13 @@ def probe_record(record: AgentRecord, card_uri: str | None = None,
     result.conformance = ok
     details.append("conformance: " + ("通过" if ok else "失败: " + "; ".join(errs)))
 
-    # 3) task_conformance：真实 message/send
+    # 3) 任务应答：第三方只读检查时不发送任何真实任务
+    if passive:
+        result.task_category = NOT_TESTED
+        details.append("task_conformance: 未测（第三方只读检查，不发送真实任务）")
+        return result
+
+    # 4) task_conformance：真实 message/send（仅本地/mock 使用）
     if not record.endpoints:
         result.task_category = "NO_TRANSPORTS"
         details.append("task_conformance: NO_TRANSPORTS（无端点）")

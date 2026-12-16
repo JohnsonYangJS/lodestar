@@ -49,13 +49,15 @@ TOOLS = [
     },
     {
         "name": "probe_agent",
-        "description": "对 Agent 做 is_healthy/conformance/task_conformance 主动探测。",
+        "description": "对 Agent 做 is_healthy/conformance/task_conformance 主动探测；passive=true 时只读、不发送真实任务（用于陌生第三方）。",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "id": {"type": "string"},
                 "card_uri": {"type": "string", "description": "可选：覆盖卡片地址以便本地探测"},
                 "timeout": {"type": "integer", "default": 4},
+                "passive": {"type": "boolean", "default": False,
+                            "description": "只读检查：不向端点 POST 真实任务"},
             },
             "required": ["id"],
         },
@@ -123,7 +125,8 @@ class MCPApp:
             if not rec:
                 return {"error": "not found"}
             return probe_record(rec, card_uri=args.get("card_uri"),
-                                timeout=int(args.get("timeout", 4))).to_dict()
+                                timeout=int(args.get("timeout", 4)),
+                                passive=bool(args.get("passive", False))).to_dict()
         if name == "discover_exec_endpoints":
             from .exec_adapter import discover
             records = discover()

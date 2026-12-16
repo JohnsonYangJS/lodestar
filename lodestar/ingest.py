@@ -122,6 +122,20 @@ def load_document(uri: str, timeout: int = 5) -> dict[str, Any]:
     return json.loads(Path(uri).read_text(encoding="utf-8"))
 
 
-def ingest(uri: str, kind: str | None = None) -> AgentRecord:
-    doc = load_document(uri)
+def ingest_document(doc: dict[str, Any], uri: str,
+                    kind: str | None = None) -> AgentRecord:
+    """把已载入的 JSON 文档归一化；uri 作为来源地址（第三方检查用公开 URL）。
+
+    MCP 官方 Registry 用 {"server": {...}, "_meta": {...}} 包装 server.json；
+    顶层没有 server.json 自己的字段时才解包，避免误伤普通卡片。
+    """
+    if (isinstance(doc, dict) and isinstance(doc.get("server"), dict)
+            and not any(k in doc for k in (
+                "signatures", "supportedInterfaces", "protocolVersion",
+                "serverInfo", "packages", "remotes"))):
+        doc = doc["server"]
     return normalize(doc, uri, kind)
+
+
+def ingest(uri: str, kind: str | None = None) -> AgentRecord:
+    return ingest_document(load_document(uri), uri, kind)

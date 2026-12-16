@@ -2,7 +2,7 @@ from pathlib import Path
 
 from lodestar.ingest import ingest
 from lodestar.match import search
-from lodestar.models import ProbeResult, ReputationEvent, VerificationResult
+from lodestar.models import NOT_TESTED, ProbeResult, ReputationEvent, VerificationResult
 from lodestar.pipeline import composite_score
 from lodestar.reputation import summarize
 
@@ -55,3 +55,22 @@ def test_composite_unknown():
     score, reasons = composite_score(None, None, None)
     assert score is None
     assert any("未知" in x for x in reasons)
+
+
+def test_composite_skips_unchecked_conformance():
+    v = VerificationResult(status="verified")
+    p = ProbeResult(is_healthy=False, conformance=False, conformance_tested=False,
+                    task_category=NOT_TESTED)
+    score, reasons = composite_score(v, p, None)
+    assert score is not None
+    assert any("结构合规未核" in x for x in reasons)
+    assert not any(x.startswith("conformance=") for x in reasons)
+
+
+def test_composite_skips_untested_task_weight():
+    v = VerificationResult(status="verified")
+    p = ProbeResult(is_healthy=True, conformance=True, task_category=NOT_TESTED)
+    score, reasons = composite_score(v, p, None)
+    # 未测任务不参与打分也不当 0 分：仅签名/合规/存活三个已测信号，均为好
+    assert score == 100.0
+    assert any("任务应答未测" in x for x in reasons)

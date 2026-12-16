@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from .models import (
-    AgentRecord, ProbeResult, ReputationSummary, VerificationResult,
+    NOT_TESTED, AgentRecord, ProbeResult, ReputationSummary, VerificationResult,
 )
 
 BOUNDARY = (
@@ -54,13 +54,15 @@ def health_cell(probe: ProbeResult | None) -> dict[str, str]:
         return _cell("unknown", "未探测")
     if probe.is_healthy and probe.task_conformance:
         return _cell("good", "可达 · 任务正常")
+    if probe.is_healthy and probe.task_category == NOT_TESTED:
+        return _cell("warn", "卡片可达（任务未测）")
     if probe.is_healthy:
         return _cell("bad", f"可达·失败{probe.task_category}")
     return _cell("bad", "不可达")
 
 
 def conformance_cell(probe: ProbeResult | None) -> dict[str, str]:
-    if probe is None:
+    if probe is None or not probe.conformance_tested:
         return _cell("unknown", "未核")
     return _cell("good" if probe.conformance else "bad",
                  "通过" if probe.conformance else "不通过")
@@ -69,6 +71,8 @@ def conformance_cell(probe: ProbeResult | None) -> dict[str, str]:
 def task_cell(probe: ProbeResult | None) -> dict[str, str]:
     if probe is None:
         return _cell("unknown", "未探测")
+    if probe.task_category == NOT_TESTED:
+        return _cell("unknown", "未测（只读）")
     if probe.task_conformance:
         return _cell("good", "正常")
     cat = probe.task_category or "异常"

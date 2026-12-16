@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from lodestar.ingest import detect_kind, ingest
@@ -26,6 +27,25 @@ def test_ingest_mcp():
     rec = ingest(str(ROOT / "samples/mcp-servers/server.json"))
     assert rec.source == "mcp"
     assert "npm:@demo/search-mcp" in rec.endpoints
+    ok, errs = validate_record(rec)
+    assert ok, errs
+
+
+def test_ingest_mcp_registry_wrapper(tmp_path):
+    """MCP 官方 Registry 用 {server: {...}, _meta: {...}} 包装 server.json。"""
+    wrapped = {
+        "server": {
+            "name": "io.github.demo/echo", "description": "echo", "version": "1.0.0",
+            "remotes": [{"type": "streamable-http", "url": "https://demo.example/mcp"}],
+        },
+        "_meta": {"io.modelcontextprotocol.registry/official": {"status": "active"}},
+    }
+    p = tmp_path / "server.json"
+    p.write_text(json.dumps(wrapped), encoding="utf-8")
+    rec = ingest(str(p))
+    assert rec.source == "mcp"
+    assert rec.name == "io.github.demo/echo"
+    assert rec.endpoints == ["https://demo.example/mcp"]
     ok, errs = validate_record(rec)
     assert ok, errs
 

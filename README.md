@@ -62,6 +62,15 @@ bash run_demo.sh
 
 **哪些结论必须同时带边界**：签名、身份归属、存活、综合分这几类结论，任何一次呈现（终端或 HTML）都必须同时出现——验签通过 ≠ 组织身份属实 ≠ 输出可靠；信号缺失给「未知」不给 0 分；执行端「未知」是「无法判定」不是「死」；研究预览、本地优先，这是工具箱不是门户。HTML 报告底部固定印有这段文字。
 
+**查真实第三方时加 `--passive`**：对方的描述是不可信数据，只读检查绝不向它声明的端点发送真实任务。
+```bash
+python3 -m lodestar.cli ingest https://example.com/.well-known/agent-card.json
+python3 -m lodestar.cli report <id> --passive --html one.html
+```
+`--passive` 下任务应答恒为「未测（只读）」，且不按 0 分计入综合分。MCP 的 `probe_agent` 工具同样支持 `passive: true`。
+
+**真实生态实测**：对 A2A Registry 与 MCP 官方 Registry 的 12 个真实对象做过只读检查，结论（能判断的比例、「未知」来源、口径冲突与误导点）见 [`docs/third-party-findings.md`](docs/third-party-findings.md)。一句话：当前报告能回答「地址通不通、字段齐不齐」，还不能回答「是不是它自称的那家、靠不靠谱」。
+
 ## 单独运行
 
 ```bash

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from .models import (
-    AgentRecord, ProbeResult, ReputationSummary, TrustReport, VerificationResult,
+    NOT_TESTED, AgentRecord, ProbeResult, ReputationSummary, TrustReport,
+    VerificationResult,
 )
 
 WEIGHTS = {
@@ -32,10 +33,17 @@ def composite_score(
     if probe is None:
         missing.append("探测未执行")
     else:
-        parts.append(("conformance", WEIGHTS["conformance"],
-                      1.0 if probe.conformance else 0.0))
-        parts.append(("task_conformance", WEIGHTS["task_conformance"],
-                      1.0 if probe.task_conformance else 0.0))
+        if not probe.conformance_tested:
+            missing.append("结构合规未核（摄取失败）")
+        else:
+            parts.append(("conformance", WEIGHTS["conformance"],
+                          1.0 if probe.conformance else 0.0))
+        if probe.task_category == NOT_TESTED:
+            # 只读检查第三方时没有真实调用，不把「未测」当 0 分惩罚
+            missing.append("任务应答未测（第三方只读检查）")
+        else:
+            parts.append(("task_conformance", WEIGHTS["task_conformance"],
+                          1.0 if probe.task_conformance else 0.0))
         parts.append(("healthy", WEIGHTS["healthy"],
                       1.0 if probe.is_healthy else 0.0))
 
