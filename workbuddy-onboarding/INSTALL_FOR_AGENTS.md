@@ -63,23 +63,26 @@ bash workbuddy-onboarding/install.sh \
 
 ## 装完之后怎么用（能力边界）
 
+**先摆正角色，别把用途说反**：lodestar 是**接入方一侧**的接入前检查工具。用户拿它，是为了在**调用一个陌生第三方 Agent 之前**判断「要不要接入」，报告读者是接入方（用户 / 正在接入的 Agent），**不是被检查的第三方给自己贴的认证**。因此不要说「装了 lodestar 就可信」「给 WorkBuddy 出一份可信报告给别人看」之类的话——被检查方给自己出报告等于自证，不成立。WorkBuddy 装它只在一种情况下有意义：WorkBuddy 自己要去调用第三方 Agent，它是接入方。
+
 CLI 入口（`lodestar <cmd>`）：`init` / `ingest` / `list` / `discover` / `probe-exec` / `verify` / `probe` / `search` / `repute` / `report` / `overview` / `sign` / `mock-agent` / `mcp`。
 
-**第一次用就要把报告交到用户手上**（照做即可，无需用户再操作）：
-1. 引导用户拿来一张真实 Agent Card（或用 `discover` 发现的本机执行端）。
-2. `lodestar ingest <card.json>` 收录；没有真实来源就如实说缺什么，不要造卡片。
-3. `lodestar report <id> --jwks <jwks>` 出可读报告；没有 JWKS 就报「未签名」，不假装验过。
+**第一次用就要把接入前判断报告交到用户手上**（照做即可，无需用户再操作）：
+1. 引导用户拿来一张**第三方**的真实 Agent Card（URL 或文件）或 MCP `server.json`（也可用 `discover` 发现的本机执行端）。没有真实来源就如实说缺什么，不要造卡片。
+2. `lodestar ingest <card-or-server.json>` 收录。
+3. `lodestar report <id> --jwks <jwks>` 出可读的接入前判断；没有 JWKS 就报「未签名」，不假装验过。
 4. `lodestar overview --jwks <jwks> --html report.html` 出一份单文件离线 HTML 报告，把 `report.html` 的完整路径告诉用户，让用户用浏览器打开。
-5. 转述结论时**必须原样带上报告末尾的信任边界**，不得只报分数或只报「验过」。
+5. 转述结论时**必须原样带上报告末尾的信任边界**，不得只报分数或只报「验过」；尤其要说清「身份归属未核验」——本工具不证明密钥属于卡片声明的组织。
 
-`report` 与 `overview` 默认是给人看的可读摘要（每个 Agent 一行：名字、来源、签名、存活、合规、任务应答、信誉、综合分或「未知」）。原始 JSON 只在加 `--json` 时出现，不要默认刷屏。三态 `✓ / ✗ / ?` 中 `?` 是「未知」（灰底虚线），不是「差」、不是 0 分。
+`report` 与 `overview` 默认是给人看的接入前判断摘要（每个 Agent 一行：名字、声明提供方、来源、身份归属、签名、存活、合规、任务应答、信誉、综合分或「未知」），逐项回答「它是谁 / 密钥是不是它的 / 卡有没有被改 / 活不活 / 应答吗 / 有无信誉」。原始 JSON 只在加 `--json` 时出现，不要默认刷屏。三态 `✓ / ✗ / ?` 中 `?` 是「未知」（灰底虚线），不是「差」、不是 0 分；`身份归属` 恒为「未核验」。
 
 MCP server（stdio，供宿主挂载）：`python3 -m lodestar.cli mcp --jwks <jwks>`，工具含 `search_agents` / `get_agent` / `list_agents` / `verify_agent` / `probe_agent` / `discover_exec_endpoints` / `probe_exec_agent` / `record_reputation`。
 
 推荐工作流：先 `ingest` 摄取真实描述 → `verify` 验签 → `probe` 探活 → `search` 按意图检索 → 确有真实调用结果才 `repute` → `report` 出可读报告 → `overview --html` 出离线 HTML 交给用户。
 
 **信任边界（必须如实转述给用户，不得夸大）：**
-- 验签通过只代表卡片完整性与签名者持钥，**不代表密钥属于声明的 provider，也不代表 Agent 输出可靠**。
+- 这是一份**接入前判断依据，不是安全背书**；综合分再高也不等于「通过即可放心接入」，不要用它代替你自己的接入决策。
+- 验签通过只代表卡片完整性与签名者持钥，**不代表密钥属于声明的 provider（本工具的「身份归属」恒为未核验），也不代表 Agent 输出可靠**。
 - 信号缺失时综合分为「未知」，不是 0 分；不要伪造信任分、不要把执行端 `alive=null` 说成「死」。
 - 执行端（codex / WorkBuddy / dsh / openclaw / minimax code）多数不是 A2A 服务，`discover` 只做只读发现、`probe-exec` 靠真实 ACP 握手判活；WorkBuddy 本机 GUI 版没有可驱动接口，`alive=null` 属正常，不是失败。
 - 本工具箱是研究预览、本地优先的中间件，不做门户、广播、支付或联邦发现。

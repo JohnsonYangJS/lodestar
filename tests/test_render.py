@@ -54,6 +54,19 @@ def test_reputation_missing_vs_bad():
     assert reputation_cell(ReputationSummary(count=1, adjusted=5.0))["state"] == "good"
 
 
+def test_identity_is_always_unknown_and_provider_is_self_declared():
+    from lodestar.render import identity_cell, provider_text
+    row = build_row(_record())
+    assert row["identity"]["state"] == "unknown"
+    assert "未核验" in row["identity"]["text"]
+    assert identity_cell()["state"] == "unknown"
+    rec = _record()
+    rec.provider = {"organization": "Acme Agent Co", "url": "https://acme.example"}
+    assert provider_text(rec) == "Acme Agent Co"
+    assert "https://" not in provider_text(rec)  # HTML 不引入外部链接
+    assert provider_text(_record()) == "未声明"
+
+
 def test_render_table_report_and_html():
     row = build_row(
         _record(), verification=VerificationResult(status="unsigned"),
@@ -62,11 +75,13 @@ def test_render_table_report_and_html():
         composite=20.0, reasons=["缺失: 无信誉记录"],
     )
     table = render_table([row])
-    assert "Demo Agent" in table and "综合分" in table and "?" in table
+    assert "Demo Agent" in table and "综合分" in table and "身份归属" in table and "?" in table
     report = render_report_text(row)
     assert "信任边界" in report and "验签通过" in report
+    assert "接入前判断" in report and "身份归属" in report and "声明提供方" in report
     page = render_html([row], generated_at="2026-01-01 00:00 UTC")
     assert "<!doctype html>" in page.lower()
     assert "信任边界" in page and "2026-01-01" in page
+    assert "接入前判断报告" in page and "身份归属" in page
     for token in ("http://", "https://", "<script", "@import", "/home/user/", "your-account"):
         assert token not in page, token

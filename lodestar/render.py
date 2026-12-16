@@ -19,9 +19,10 @@ from .models import (
 )
 
 BOUNDARY = (
-    "信任边界：验签通过 ≠ 组织身份属实 ≠ 输出可靠；信号缺失给「未知」不给 0 分；"
-    "执行端存活「未知」表示无可判定接口，不是「死」。研究预览、本地优先，"
-    "这是信任工具箱，不是门户。"
+    "信任边界：这是接入前判断依据、不是安全背书，不替你做接入决策；"
+    "验签通过 ≠ 组织身份属实（本工具不核验密钥归属）≠ 输出可靠；"
+    "信号缺失给「未知」不给 0 分；执行端存活「未知」表示无可判定接口，不是「死」。"
+    "研究预览、本地优先，这是信任工具箱，不是门户。"
 )
 
 MARKS = {"good": "✓", "warn": "!", "bad": "✗", "unknown": "?"}
@@ -92,6 +93,17 @@ def reputation_cell(rep: ReputationSummary | None) -> dict[str, str]:
     return _cell(state, f"{value:.1f}/5({rep.count}条)")
 
 
+def provider_text(record: AgentRecord) -> str:
+    """声明的提供方（只取组织名，不带 URL，保证 HTML 离线无外部链接）。"""
+    org = (record.provider or {}).get("organization", "")
+    return org.strip() or "未声明"
+
+
+def identity_cell() -> dict[str, str]:
+    """密钥归属 / 域名绑定：本工具不核验，永远如实标为未知。"""
+    return _cell("unknown", "未核验")
+
+
 def composite_cell(record: AgentRecord, composite: float | None) -> dict[str, str]:
     if record.source == "exec":
         return _cell("unknown", "未知（非 A2A）")
@@ -127,6 +139,8 @@ def build_row(
         "id": record.id,
         "name": record.name,
         "source": record.source,
+        "provider": provider_text(record),      # 卡片自述的提供方（未做外部身份核验）
+        "identity": identity_cell(),            # 密钥归属：本工具不核验，恒为未知
         "verify": verification_cell(verification),
         "health": health,
         "conformance": conf,
@@ -142,6 +156,7 @@ def build_row(
 TABLE_COLUMNS = [
     ("Agent", "name", 22),
     ("来源", "source", 6),
+    ("身份归属", "identity", 12),
     ("签名", "verify", 10),
     ("存活", "health", 18),
     ("合规", "conformance", 8),
@@ -184,15 +199,17 @@ def render_table(rows: list[dict[str, Any]]) -> str:
 
 
 def render_report_text(row: dict[str, Any], *, verbose: bool = False) -> str:
-    """单个 Agent 的可读报告：结论在前，信任边界固定附在末尾。"""
+    """接入前判断报告：给「要不要接入这个第三方」提供依据，结论在前、边界附末尾。"""
     lines = [
-        f"信任报告 · {row['name']}",
+        f"接入前判断 · {row['name']}",
+        f"声明提供方（卡片自述，未做外部身份核验）: {row.get('provider', '未声明')}",
         f"来源 {row['source']}   id {row['id']}",
         "",
     ]
     for label, key in (
-        ("签名", "verify"), ("存活", "health"), ("结构合规", "conformance"),
-        ("任务应答", "task"), ("信誉", "reputation"), ("综合分", "composite"),
+        ("身份归属", "identity"), ("签名", "verify"), ("存活", "health"),
+        ("结构合规", "conformance"), ("任务应答", "task"),
+        ("信誉", "reputation"), ("综合分", "composite"),
     ):
         cell = row[key]
         lines.append(f"{_pad(label, 10)}{mark(cell)} {cell['text']}")
@@ -247,10 +264,12 @@ def render_html(rows: list[dict[str, Any]], generated_at: str | None = None) -> 
         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">",
         "<title>lodestar 信任报告</title><style>", _HTML_CSS, "</style></head><body>",
         "<div class=\"wrap\">",
-        "<h1><span class=\"brand\">lodestar</span> 信任报告</h1>",
+        "<h1><span class=\"brand\">lodestar</span> 接入前判断报告</h1>",
         f"<p class=\"sub\">生成时间 {html.escape(ts)} · 本地生成 · 研究预览</p>",
-        "<div class=\"note\">单文件离线报告：✓ 可信迹象 · ! 需留意 · ✗ 异常 · "
-        "? 未知（灰底虚线，区别于「差」）。原始 JSON 未展示，可用 --json 查看。</div>",
+        "<div class=\"note\">用途：给「要不要接入这个第三方 Agent」提供依据，不是安全背书。"
+        "✓ 可信迹象 · ! 需留意 · ✗ 异常 · ? 未知（灰底虚线，区别于「差」）。"
+        "身份归属一栏恒为「未核验」——本工具不证明密钥属于声明的组织。"
+        "原始 JSON 未展示，可用 --json 查看。</div>",
         "<table><thead><tr>",
     ]
     for h, _, _ in TABLE_COLUMNS:
@@ -259,7 +278,8 @@ def render_html(rows: list[dict[str, Any]], generated_at: str | None = None) -> 
     for row in rows:
         out.append("<tr>")
         out.append(f"<td>{html.escape(str(row['name']))}<br>"
-                   f"<span style=\"color:#6f6f7d;font-size:11px\">{html.escape(str(row['id']))}</span></td>")
+                   f"<span style=\"color:#6f6f7d;font-size:11px\">{html.escape(str(row['id']))}</span><br>"
+                   f"<span style=\"color:#6f6f7d;font-size:11px\">提供方（自述）{html.escape(str(row.get('provider', '未声明')))}</span></td>")
         out.append(f"<td>{html.escape(str(row['source']))}</td>")
         for _, key, _ in TABLE_COLUMNS[2:]:
             cell = row[key]
