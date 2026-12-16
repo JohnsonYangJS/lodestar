@@ -13,6 +13,7 @@ from .match import search
 from .models import ReputationEvent, VerificationResult
 from .pipeline import build_report
 from .probe import probe_record
+from .render import BOUNDARY, build_row, render_html, render_report_text, render_table
 from .reputation import append_event, read_events, summarize
 from .signing import sign_card, verify_card
 from .store import Store
@@ -28,12 +29,48 @@ def dump(obj) -> None:
     print(json.dumps(obj, ensure_ascii=False, indent=2))
 
 
+def _derive_card_uri(record) -> str | None:
+    """A2A 卡片惯例地址：从记录的首个 http(s) 端点推导，便于汇总探活。"""
+    for ep in record.endpoints:
+        if ep.startswith(("http://", "https://")):
+            return ep.rstrip("/") + "/.well-known/agent-card.json"
+    return None
+
+
+def _collect_rows(store, rep_path, *, jwks=None, timeout=4, live=False):
+    """汇总全部 Agent 的呈现行；执行端默认用发现时的 ACP 快照，避免卡顿。"""
+    from .exec_adapter import probe_exec
+    rows = []
+    for rec in store.all():
+        rep = summarize(read_events(rep_path), rec.id)
+        if rec.source == "exec":
+            alive = None
+            if live:
+                alive = probe_exec(rec, timeout=max(timeout, 6)).alive
+            else:
+                cached = ((rec.raw or {}).get("observed") or {}).get("acp") or {}
+                alive = cached.get("alive")
+            rows.append(build_row(rec, reputation=rep, exec_alive=alive))
+            continue
+        v = verify_card(rec.raw, jwks=jwks)
+        verification = VerificationResult(
+            status=v["status"], verified_count=v["verified_count"], details=v["details"])
+        pr = probe_record(rec, card_uri=_derive_card_uri(rec), timeout=timeout)
+        report = build_report(rec, verification, pr, rep)
+        rows.append(build_row(rec, verification=verification, probe=pr,
+                              reputation=rep, composite=report.composite,
+                              reasons=report.reasons))
+    return rows
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="lodestar",
         description="厂商中立、可自建的 Agent 发现与信任工具箱（MVP）",
     )
     p.add_argument("--data-dir", default=str(DEFAULT_DATA), help="数据目录")
+    p.add_argument("--json", dest="global_json", action="store_true",
+                   help="report / overview 输出原始 JSON（默认人类可读摘要）")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
 
@@ -75,11 +112,22 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--note", default="")
     sp.add_argument("--kind", default="usage")
 
-    sp = sub.add_parser("report", help="综合信任报告")
+    sp = sub.add_parser("report", help="综合信任报告（默认可读摘要，--json 出原始信号）")
     sp.add_argument("id")
     sp.add_argument("--jwks")
     sp.add_argument("--card-uri")
     sp.add_argument("--timeout", type=int, default=4)
+    sp.add_argument("--json", action="store_true", help="输出原始 JSON")
+    sp.add_argument("--html", metavar="PATH", help="另存单文件离线 HTML 报告")
+    sp.add_argument("--verbose", action="store_true", help="附带提示信息")
+
+    sp = sub.add_parser("overview", help="一眼看懂的信任摘要（全部 Agent）")
+    sp.add_argument("--jwks", help="验签公钥；不传则签名标为未核签")
+    sp.add_argument("--timeout", type=int, default=4)
+    sp.add_argument("--live", action="store_true",
+                    help="重新对执行端做 ACP 握手（默认用发现时快照）")
+    sp.add_argument("--json", action="store_true", help="输出原始 JSON")
+    sp.add_argument("--html", metavar="PATH", help="另存单文件离线 HTML 报告")
 
     sp = sub.add_parser("sign", help="用 P-256 私钥签发 Agent Card (ES256)")
     sp.add_argument("card")
@@ -186,12 +234,49 @@ def main(argv: list[str] | None = None) -> None:
         if not rec:
             dump({"error": "not found", "id": args.id})
             return
+        as_json = args.global_json or args.json
+        rep = summarize(read_events(rep_path), rec.id)
+        if rec.source == "exec":
+            from .exec_adapter import probe_exec
+            alive = probe_exec(rec, timeout=max(args.timeout, 6)).alive
+            row = build_row(rec, reputation=rep, exec_alive=alive)
+            if as_json:
+                dump({"record": rec.to_dict(), "verification": None, "probe": None,
+                      "exec_alive": alive, "reputation": rep.to_dict(),
+                      "composite": None, "reasons": row["why"]})
+                return
+            print(render_report_text(row, verbose=args.verbose))
+            if args.html:
+                Path(args.html).write_text(render_html([row]), encoding="utf-8")
+                print(f"HTML 报告已写入: {args.html}")
+            return
         v = verify_card(rec.raw, jwks=args.jwks)
         verification = VerificationResult(
             status=v["status"], verified_count=v["verified_count"], details=v["details"])
         pr = probe_record(rec, card_uri=args.card_uri, timeout=args.timeout)
-        rep = summarize(read_events(rep_path), rec.id)
-        dump(build_report(rec, verification, pr, rep))
+        report = build_report(rec, verification, pr, rep)
+        if as_json:
+            dump(report)
+            return
+        row = build_row(rec, verification=verification, probe=pr, reputation=rep,
+                        composite=report.composite, reasons=report.reasons)
+        print(render_report_text(row, verbose=args.verbose))
+        if args.html:
+            Path(args.html).write_text(render_html([row]), encoding="utf-8")
+            print(f"HTML 报告已写入: {args.html}")
+    elif cmd == "overview":
+        rows = _collect_rows(store, rep_path, jwks=args.jwks,
+                             timeout=args.timeout, live=args.live)
+        if args.global_json or args.json:
+            dump(rows)
+        else:
+            print(render_table(rows) if rows
+                  else "库里还没有 Agent。先 ingest 一张 Agent Card，或运行 discover。")
+            print()
+            print(BOUNDARY)
+            if args.html:
+                Path(args.html).write_text(render_html(rows), encoding="utf-8")
+                print(f"HTML 报告已写入: {args.html}")
     elif cmd == "sign":
         import json as _json
         card = _json.loads(Path(args.card).read_text(encoding="utf-8"))

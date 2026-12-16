@@ -23,7 +23,10 @@ lodestar verify <id> --jwks <jwks.json>      # JCS+JWS 验签
 lodestar probe <id> [--card-uri <url>]       # is_healthy / conformance / task_conformance
 lodestar search "<自然语言意图>"             # 本地语义检索（中英文）
 lodestar repute <id> --rating 5 --reviewer <谁> --note "<真实结果>"
-lodestar report <id> --jwks <jwks.json>      # 综合信任报告
+lodestar report <id> --jwks <jwks.json>      # 可读信任报告（默认；--json 出原始信号）
+lodestar report <id> --html one.html         # 单 Agent 的单文件离线 HTML 报告
+lodestar overview [--jwks <jwks.json>]       # 全部 Agent 一眼看懂的摘要表（十秒可读）
+lodestar overview --html report.html [--jwks <jwks.json>]  # 单文件离线 HTML 报告
 lodestar discover [--dry-run]                # 只读发现五个本机真实执行端
 lodestar probe-exec <id>                     # 对执行端做真实 ACP initialize 存活探测
 lodestar mcp --jwks <jwks.json>              # 启动 MCP stdio server
@@ -38,7 +41,12 @@ lodestar mcp --jwks <jwks.json>              # 启动 MCP stdio server
 3. `probe` 探活；区分「活着且是 A2A」「活着但不是 A2A」「真死」。
 4. `search` 按意图检索，结果带分数与描述。
 5. 只有确有真实调用结果才 `repute`；没有事件就别记。
-6. `report` 出综合报告，原样转述其中的信任边界说明。
+6. `report` 出可读报告、`overview --html` 出离线 HTML，把报告路径交给用户，并原样转述报告末尾的信任边界。
+
+## 用户看到什么 / 报告怎么读
+- 终端 `overview` 是一张表：每个 Agent 一行，含名字、来源、签名、存活、结构合规、任务应答、信誉、综合分或「未知」；原始 JSON 用 `--json` 才出，不刷屏。
+- `✓` 可信迹象；`✗` 异常；`?` 未知（HTML 里灰底虚线）——未签名、无信誉记录、执行端无可判定接口、信号缺失导致综合分未知，都是「未知」，**不是「差」、不是 0 分**。
+- HTML 是单文件、可离线打开、不引用任何外部资源；底部固定印着信任边界，转述时不可省略。
 
 ## 诚实规则（不可覆盖）
 - 验签通过 ≠ 密钥属于声明的 provider，≠ 输出可靠。必须把这条边界告诉用户。

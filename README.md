@@ -26,7 +26,23 @@ python3 -m pip install pytest          # 仅测试需要
 bash run_demo.sh
 ```
 
-它会启动 4 个本地 mock A2A Agent（正常 / 404 / 坏 JSON 等模式），完成：摄取 → 验签 → 探活 → 中英文意图检索 → 写信誉 → 综合报告 → MCP 冒烟测试，并在结束时关闭所有 mock Agent。演示使用仓库自带的已签名样例卡，不需要私钥。
+默认输出是一张**结论摘要表**加一份**单个 Agent 的详细报告**：每个 Agent 一行，十秒内看出哪个可信、哪个不可信、哪个不知道以及为什么。原始 JSON 与 MCP 冒烟日志收进开关：`LODESTAR_DEMO_VERBOSE=1 bash run_demo.sh`。演示用仓库自带的 mock 与已签名样例卡，不需要私钥、不联网，数据写入独立的 `data/demo/`，结束自动关闭 mock Agent，并额外生成一份可离线打开的 HTML 报告 `data/demo/lodestar-report.html`。
+
+## 装完之后，用户看到什么
+
+lodestar 不是门户。装完后**不会**出现身份卡、网络地图、广播流或消息中心——那些是托管网络的账号与社交能力，需要中央注册表与在线账号。你得到的是一台本机的信任检查台：
+
+**第一次用**（WorkBuddy 照 `workbuddy-onboarding/INSTALL_FOR_AGENTS.md` 装好后即可）：
+1. `lodestar --version` 成功 → 工具就绪；
+2. `lodestar ingest <一张 Agent Card>` → 收录成功并返回 id；
+3. `lodestar report <id> --jwks <jwks>` → 一段可读结论，且**同时**附上信任边界；
+4. `lodestar overview --html report.html` → 一份可离线打开的单文件 HTML 报告，可直接交给用户看。
+
+**之后每次查一个 Agent**：`lodestar report <id>` 或 `lodestar overview`。一屏内看到每个 Agent 的签名、存活、结构合规、任务应答、信誉与综合分；原始 JSON 只在 `--json` 时出现，不刷屏。
+
+**结论怎么读**：`✓` 可信迹象（验签通过 / 探测正常 / 信誉良好）；`✗` 异常（探活失败 / 任务无应答 / 信誉差）；`?` 未知（灰底虚线：未签名、无信誉记录、执行端无可判定接口、信号缺失导致综合分未知）。**未知不等于差**，绝不当成 0 分。
+
+**哪些结论必须同时带边界**：签名、存活、综合分这三类结论，任何一次呈现（终端或 HTML）都必须同时出现——验签通过 ≠ 组织身份属实 ≠ 输出可靠；信号缺失给「未知」不给 0 分；执行端「未知」是「无法判定」不是「死」；研究预览、本地优先，这是工具箱不是门户。HTML 报告底部固定印有这段文字。
 
 ## 单独运行
 
@@ -52,6 +68,12 @@ python3 -m lodestar.cli probe <id> --card-uri http://127.0.0.1:8801/.well-known/
 # 信誉与综合报告
 python3 -m lodestar.cli repute <id> --rating 5 --reviewer alice --note "调用成功"
 python3 -m lodestar.cli report <id> --jwks samples/keys/jwks.json
+
+# 一眼看懂的摘要表 / 可离线打开的 HTML 报告
+python3 -m lodestar.cli overview --jwks samples/keys/jwks.json
+python3 -m lodestar.cli overview --jwks samples/keys/jwks.json --html report.html
+python3 -m lodestar.cli report <id> --jwks samples/keys/jwks.json --html one.html
+python3 -m lodestar.cli report <id> --json      # 原始信号（默认不刷屏）
 
 # 发现本机真实执行端 / 探测其存活（只读，不读凭据）
 python3 -m lodestar.cli discover
@@ -119,6 +141,7 @@ printf '%s\n' \
 | `lodestar/match.py` | 本地 TF-IDF 语义检索（中英文） |
 | `lodestar/reputation.py` | 追加式信誉事件与聚合 |
 | `lodestar/pipeline.py` | 可解释综合信任分 |
+| `lodestar/render.py` | 呈现层：可读摘要表与单文件离线 HTML 报告（不改信号/分数） |
 | `lodestar/mcp_server.py` | MCP stdio server |
 | `lodestar/cli.py` | 命令行入口 |
 | `lodestar/mock_agent.py` | 本地 mock A2A Agent（演示探测） |

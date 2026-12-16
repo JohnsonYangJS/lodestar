@@ -18,7 +18,7 @@
 - `skills/lodestar/SKILL.md` —— 安装到宿主 Skill 目录的能力说明。
 
 ## 接入方向
-- **使用方（本次先做）**：WorkBuddy 装上 kit 的 CLI + Skill + MCP server，能查、能探、能验。最小形态就是上面这一行话 + 这份说明，不要求 WorkBuddy 对外暴露任何接口。
+- **使用方（本次先做）**：WorkBuddy 装上 kit 的 CLI + Skill + MCP server，能查、能探、能验；装完即可用 `lodestar overview --html report.html` 生成一份可离线打开的可读报告交给用户。最小形态就是上面这一行话 + 这份说明，不要求 WorkBuddy 对外暴露任何接口。
 - **被收录方（本次不做，缺外部供给）**：让 WorkBuddy 成为 kit 能摄取和探活的对象，需要它发布 Agent Card / ACP 描述并有可验签来源与存活端点——本机 GUI 版不具备，详见会话结论。
 
 ## 复现/验证
