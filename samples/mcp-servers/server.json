@@ -1,0 +1,19 @@
+{
+  "name": "io.github.demo/search-mcp",
+  "description": "网页搜索与抓取 MCP server，供 Agent 检索公开网页。",
+  "version": "0.3.2",
+  "repository_url": "https://github.com/demo/search-mcp",
+  "keywords": ["search", "web", "检索", "搜索"],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "http://127.0.0.1:8805/mcp"
+    }
+  ],
+  "packages": [
+    {
+      "registry_name": "npm",
+      "name": "@demo/search-mcp"
+    }
+  ]
+}

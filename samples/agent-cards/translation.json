@@ -1,0 +1,25 @@
+{
+  "protocolVersion": "1.0",
+  "name": "Translation Agent",
+  "description": "多语言翻译服务，支持中英日韩互译与术语表。",
+  "version": "1.4.0",
+  "url": "http://127.0.0.1:8802/",
+  "provider": {
+    "organization": "Demo Lingua",
+    "url": "https://example.com/lingua"
+  },
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  },
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain"],
+  "skills": [
+    {
+      "id": "translate",
+      "name": "Translation",
+      "description": "把文本从一种语言翻译成另一种语言",
+      "tags": ["translation", "language", "翻译", "语言"]
+    }
+  ]
+}

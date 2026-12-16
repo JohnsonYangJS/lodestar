@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "loadstar"
+version = "0.1.0"
+description = "厂商中立、可自建的 Agent 发现与信任工具箱 (MVP，研究预览)"
+requires-python = ">=3.10"
+dependencies = ["cryptography>=41"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+loadstar = "loadstar.cli:main"
+
+[tool.setuptools]
+packages = ["loadstar"]

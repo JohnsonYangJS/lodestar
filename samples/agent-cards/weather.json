@@ -1,0 +1,31 @@
+{
+  "protocolVersion": "1.0",
+  "name": "Weather Agent",
+  "description": "实时天气查询与预报，支持城市名、经纬度与未来七天预报。",
+  "version": "2.1.0",
+  "url": "http://127.0.0.1:8801/",
+  "provider": {
+    "organization": "Demo Weather Labs",
+    "url": "https://example.com/weather"
+  },
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": false
+  },
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["application/json"],
+  "skills": [
+    {
+      "id": "current-weather",
+      "name": "Current Weather",
+      "description": "查询当前天气状况与温度",
+      "tags": ["weather", "forecast", "天气"]
+    },
+    {
+      "id": "weather-forecast",
+      "name": "Weather Forecast",
+      "description": "未来七天天气预报",
+      "tags": ["weather", "forecast", "预报"]
+    }
+  ]
+}

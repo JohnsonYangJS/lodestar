@@ -1,0 +1,5 @@
+{
+  "protocolVersion": "1.0",
+  "description": "这张卡故意缺少 version 与 url/supportedInterfaces，用于演示 conformance 失败。",
+  "skills": []
+}

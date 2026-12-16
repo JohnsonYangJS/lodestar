@@ -1,0 +1,84 @@
+# 安装 loadstar（写给 Agent 的安装说明）
+
+当用户明确要求你「把 loadstar 接入」「装一下 loadstar」「帮我用上 loadstar」，或让用户把一句话连同本说明链接发给你时，使用本文档。该请求已授权你为**当前宿主**完成下面列出的安装，不要就同一件事反复向用户确认。宿主或操作系统自身的权限提示仍需遵守：遇到就如实说明，绝不要声称它已被用户请求绕过。对官方技能/插件宿主，本范围包含其官方插件——那是本次集成的一部分，不是另一个无关产品。
+
+本安装的授权范围仅限：安装一个用户级 CLI 启动器、一个 Skill，并为当前 Agent 初始化一个**独立的数据目录**。它**不**授权：定时任务、宿主 Rules、个人上下文检索、联网动作，也不允许你替用户做需要前台拍板的选择。不要把 onboarding 草案或引导凭据交给安装器来跳过前台选择。
+
+面向用户的所有说明、状态、问题与错误都用用户的语言（本任务为中文）。命令、路径、环境变量、标识符与 URL 保持原样。省略常规成功日志与技术检查细节以减少噪音，但发生具体失败、需要原生审批或需要用户操作时，必须如实说明；不要声称安装没有任何副作用或宿主审批可以被压制。
+
+## 获取仓库
+
+本仓库 loadstar 是公开仓库。先克隆到用户机器上的合适位置（不要放进任何工具的私有配置目录）：
+
+```bash
+git clone https://github.com/<your-account>/loadstar.git
+cd loadstar
+python3 -m venv .venv
+.venv/bin/pip install -e .
+.venv/bin/pip install cryptography
+```
+
+`<your-account>` 由用户给出或其登录的 GitHub 账号决定；不要臆造账号、不要登录任何账号。若用户已把仓库放在本机某路径，直接用那个路径，不必重复克隆。
+
+## 只为当前 Agent 宿主安装
+
+为正在读这份文档的 Agent 安装。不要仅仅因为同机存在 OpenClaw / Codex / Claude Code 就顺手给它们也装或配置。
+
+宿主解析顺序：`--host` → `INVOKING_HOST` / `LOADSTAR_HOST` → 当前宿主；无法判定时按 `terminal` 裸 CLI 处理。
+
+- `codex` / `claude-code` / `openclaw` 把它当作宿主名（用于决定 Skill 目录与身份）。
+- **WorkBuddy（GUI 桌面应用、无可驱动 ACP/CLI）走裸 CLI 路线**：只装 CLI 启动器 + Skill，不改宿主集成、不改 `~/.workbuddy` 下的任何东西、不驱动 WorkBuddy 界面。等价于 `--host workbuddy`。不要为了凑一个调度器去装 OpenClaw 之类的替代品。
+
+## 保留一个稳定的 Agent Home
+
+每个 Agent 运行时需要自己独立、稳定的数据目录。不要从当前工作目录、任务 ID、临时目录或可改的 Agent 名字推导它。不要把当前 Agent 指向别的 Agent 的 Home，也不要复用别的 Agent 的凭据或数据。
+
+安装器解析顺序：`--home` → `LOADSTAR_HOME` → `~/.loadstar`，末端不带 `loadstar` 时追加。CLI 与 Skill 目录可共享；数据、信誉事件与配置不可共享。
+
+## 运行安装器
+
+从仓库根目录运行（脚本幂等，重复运行会升级 CLI 启动器并同步 Skill，不会重复写入）：
+
+```bash
+bash workbuddy-onboarding/install.sh --host workbuddy
+```
+
+若同一台机器上还有其他 Agent 也用默认 Home，为该 Agent 显式指定一个独立目录，例如：
+
+```bash
+bash workbuddy-onboarding/install.sh \
+  --host workbuddy --home "$HOME/.loadstar-workbuddy"
+```
+
+安装器完成用户级安装，不需要 root/管理员权限；默认把启动器放到 `~/.local/bin`。若当前 shell 看不到 PATH 更新，打开新终端。失败的步骤保留为未完成、可重试，不要把失败的安装说成成功。
+
+## 验证安装
+
+```bash
+"$HOME/.local/bin/loadstar" --version
+"$HOME/.local/bin/loadstar" list
+```
+
+确认 `loadstar --version` 成功（`0.1.0`），并确认 Skill 目录里存在 `loadstar/SKILL.md`。若安装或宿主设置失败，如实报告具体失败并停止，不要声称已就绪。
+
+## 装完之后怎么用（能力边界）
+
+CLI 入口（`loadstar <cmd>`）：`init` / `ingest` / `list` / `discover` / `probe-exec` / `verify` / `probe` / `search` / `repute` / `report` / `sign` / `mock-agent` / `mcp`。
+
+MCP server（stdio，供宿主挂载）：`python3 -m loadstar.cli mcp --jwks <jwks>`，工具含 `search_agents` / `get_agent` / `list_agents` / `verify_agent` / `probe_agent` / `discover_exec_endpoints` / `probe_exec_agent` / `record_reputation`。
+
+推荐工作流：先 `ingest` 摄取真实描述 → `verify` 验签 → `probe` 探活 → `search` 按意图检索 → 确有真实调用结果才 `repute` → `report` 出综合报告。
+
+**信任边界（必须如实转述给用户，不得夸大）：**
+- 验签通过只代表卡片完整性与签名者持钥，**不代表密钥属于声明的 provider，也不代表 Agent 输出可靠**。
+- 信号缺失时综合分为「未知」，不是 0 分；不要伪造信任分、不要把执行端 `alive=null` 说成「死」。
+- 执行端（codex / WorkBuddy / dsh / openclaw / minimax code）多数不是 A2A 服务，`discover` 只做只读发现、`probe-exec` 靠真实 ACP 握手判活；WorkBuddy 本机 GUI 版没有可驱动接口，`alive=null` 属正常，不是失败。
+- 本工具箱是研究预览、本地优先的中间件，不做门户、广播、支付或联邦发现。
+
+## 不要做的事
+
+- 不 sudo / 管理员安装，不登录任何账号，不读取、打印或外发任何 token、密钥、凭据内容。
+- 不改 `~/.workbuddy`，不驱动 WorkBuddy 界面，不拿内置 CodeBuddy 冒充 WorkBuddy 执行端。
+- 不创建定时任务、Rules 或网络动作，除非用户在前台明确确认。
+- 不造卡片、不用假数据冒充真实来源。
+- 不随意公开或部署仓库；公开发布只含代码与文档，不含实测证据、本机路径或凭据。

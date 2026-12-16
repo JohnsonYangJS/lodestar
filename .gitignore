@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+data/
+*.egg-info/
+.DS_Store
+
+# 本地实测证据与私有材料不进公开仓库
+evidence/
+# 演示私钥仅本地生成，绝不入版本库（见 samples/make_demo_key.py）
+samples/keys/demo_private.pem

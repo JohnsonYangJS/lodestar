@@ -1,0 +1,31 @@
+{
+  "protocolVersion": "1.0",
+  "name": "Legal Contract Agent",
+  "description": "合同审查与法律风险提示，支持中英文合同。",
+  "version": "3.0.1",
+  "url": "http://127.0.0.1:8803/",
+  "provider": {
+    "organization": "Demo Legal Tech",
+    "url": "https://example.com/legal"
+  },
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  },
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["application/json"],
+  "skills": [
+    {
+      "id": "contract-review",
+      "name": "Contract Review",
+      "description": "审查合同条款，识别风险与缺失条款",
+      "tags": ["legal", "contract", "合同", "审查"]
+    },
+    {
+      "id": "risk-alert",
+      "name": "Risk Alert",
+      "description": "标注高风险条款并给出修改建议",
+      "tags": ["legal", "risk", "法律", "风险"]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "protocolVersion": "1.0",
+  "name": "Finance Analysis Agent",
+  "description": "财报分析与指标计算，输出结构化财务摘要。",
+  "version": "1.0.0",
+  "url": "http://127.0.0.1:8804/",
+  "provider": {
+    "organization": "Demo Finance AI",
+    "url": "https://example.com/finance"
+  },
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": false
+  },
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "financial-analysis",
+      "name": "Financial Analysis",
+      "description": "解析资产负债表、利润表并计算关键指标",
+      "tags": [
+        "finance",
+        "analysis",
+        "财务",
+        "分析"
+      ]
+    }
+  ],
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpPU0UiLCJraWQiOiJkZW1vLWtleS0xIiwiamt1IjoiaHR0cHM6Ly9leGFtcGxlLmNvbS8ud2VsbC1rbm93bi9qd2tzLmpzb24ifQ",
+      "signature": "WFGPKfXG8fYneXSpnaX4queeOhNgztekkVCZJypqNuPXK3IqtvLcSFybjyJKCUsWpS9vkveorq27JWkTB8jsKA"
+    }
+  ]
+}
