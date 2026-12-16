@@ -10,7 +10,7 @@ from pathlib import Path
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from loadstar.signing import b64u_int, sign_card
+from lodestar.signing import b64u_int, sign_card
 
 HERE = Path(__file__).resolve().parent
 KEYS = HERE / "keys"

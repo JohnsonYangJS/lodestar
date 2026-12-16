@@ -1,6 +1,6 @@
-# loadstar — Agent 发现与信任工具箱 PRD（MVP 版）
+# lodestar — Agent 发现与信任工具箱 PRD（MVP 版）
 
-- 产品名：loadstar（仓库、Python 包与 CLI 命令同名；旧名 pistis / agent-trust-kit 仅见于迁移说明）
+- 产品名：lodestar（仓库、Python 包与 CLI 命令同名；旧名 pistis / agent-trust-kit 仅见于迁移说明）
 - 版本：v0.1（可实施 MVP，研究预览）
 - 日期：2026-12-16
 - 状态：MVP 已完成；作为研究预览开源，工具箱/中间件定位，非门户、非生产级 trust service

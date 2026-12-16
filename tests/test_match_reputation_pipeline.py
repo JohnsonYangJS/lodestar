@@ -1,10 +1,10 @@
 from pathlib import Path
 
-from loadstar.ingest import ingest
-from loadstar.match import search
-from loadstar.models import ProbeResult, ReputationEvent, VerificationResult
-from loadstar.pipeline import composite_score
-from loadstar.reputation import summarize
+from lodestar.ingest import ingest
+from lodestar.match import search
+from lodestar.models import ProbeResult, ReputationEvent, VerificationResult
+from lodestar.pipeline import composite_score
+from lodestar.reputation import summarize
 
 ROOT = Path(__file__).resolve().parent.parent
 CARDS = ROOT / "samples/agent-cards"

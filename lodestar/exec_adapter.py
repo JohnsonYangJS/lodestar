@@ -1,4 +1,4 @@
-"""执行端适配器：把本机真实执行工具接进 loadstar 的发现/信任管线。
+"""执行端适配器：把本机真实执行工具接进 lodestar 的发现/信任管线。
 
 这五个端（codex / WorkBuddy / mac dsh / ecs openclaw / minimax code）都是
 *执行端*，不是 A2A 服务：它们不发布 Agent Card，也没有 A2A HTTP 端点。
@@ -39,7 +39,7 @@ _ACP_INIT = {
     "method": "initialize",
     "params": {
         "protocolVersion": 1,
-        "clientInfo": {"name": "loadstar", "version": "0.1"},
+        "clientInfo": {"name": "lodestar", "version": "0.1"},
         "clientCapabilities": {},
     },
 }

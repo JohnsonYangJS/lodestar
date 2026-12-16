@@ -14,7 +14,7 @@ from typing import Any
 
 from .models import AgentRecord, ProbeResult
 
-USER_AGENT = "loadstar-probe/0.1"
+USER_AGENT = "lodestar-probe/0.1"
 
 
 def _classify_http_error(exc: Exception) -> str:

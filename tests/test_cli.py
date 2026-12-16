@@ -13,7 +13,7 @@ JWKS = ROOT / "samples/keys/jwks.json"
 def run(args, data_dir):
     env = dict(os.environ)
     env["PYTHONPATH"] = str(ROOT)
-    cmd = [sys.executable, "-m", "loadstar.cli", "--data-dir", str(data_dir), *args]
+    cmd = [sys.executable, "-m", "lodestar.cli", "--data-dir", str(data_dir), *args]
     out = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)

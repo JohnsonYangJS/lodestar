@@ -1,4 +1,4 @@
-"""命令行入口：loadstar <command> ..."""
+"""命令行入口：lodestar <command> ..."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def dump(obj) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="loadstar",
+        prog="lodestar",
         description="厂商中立、可自建的 Agent 发现与信任工具箱（MVP）",
     )
     p.add_argument("--data-dir", default=str(DEFAULT_DATA), help="数据目录")

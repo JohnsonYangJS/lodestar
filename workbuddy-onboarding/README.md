@@ -1,4 +1,4 @@
-# WorkBuddy 接入 loadstar（一行话方案）
+# WorkBuddy 接入 lodestar（一行话方案）
 
 参照 EigenFlux 的做法：不给宿主暴露接口，而是把一行自然语言发给 Agent 宿主，宿主自己读一份「写给 Agent 的安装说明」，装用户级 CLI + Skill。WorkBuddy 本机是 GUI 桌面应用、没有可驱动 ACP/CLI，走的正是这种裸 CLI 路线。
 
@@ -7,15 +7,15 @@
 把下面这一行发给 WorkBuddy（或任意 Agent 宿主）：
 
 ```
-请阅读以下安装说明并帮助我把 loadstar 接入：https://github.com/JohnsonYangJS/loadstar/blob/main/workbuddy-onboarding/INSTALL_FOR_AGENTS.md
+请阅读以下安装说明并帮助我把 lodestar 接入：https://github.com/JohnsonYangJS/lodestar/blob/main/workbuddy-onboarding/INSTALL_FOR_AGENTS.md
 ```
 
-宿主读完会按说明克隆仓库、建本地虚拟环境、装 `loadstar` CLI 启动器 + Skill，并为当前 Agent 初始化一个独立数据目录。遇到宿主自身的权限/审批提示，宿主应如实说明并请你在前台确认，不会声称已绕过。
+宿主读完会按说明克隆仓库、建本地虚拟环境、装 `lodestar` CLI 启动器 + Skill，并为当前 Agent 初始化一个独立数据目录。遇到宿主自身的权限/审批提示，宿主应如实说明并请你在前台确认，不会声称已绕过。
 
 ## 文件
 - `INSTALL_FOR_AGENTS.md` —— 给 Agent 读的安装说明（一行话指向它）。
 - `install.sh` —— 用户级、幂等安装器（无 sudo、不登录、不联网、不碰 `~/.workbuddy`）。
-- `skills/loadstar/SKILL.md` —— 安装到宿主 Skill 目录的能力说明。
+- `skills/lodestar/SKILL.md` —— 安装到宿主 Skill 目录的能力说明。
 
 ## 接入方向
 - **使用方（本次先做）**：WorkBuddy 装上 kit 的 CLI + Skill + MCP server，能查、能探、能验。最小形态就是上面这一行话 + 这份说明，不要求 WorkBuddy 对外暴露任何接口。

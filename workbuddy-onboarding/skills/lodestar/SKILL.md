@@ -1,9 +1,9 @@
 ---
-name: loadstar
+name: lodestar
 description: 厂商中立、可自建的 Agent 发现与信任工具箱。摄取 A2A Agent Card / MCP server.json 并做 JCS+JWS 验签、三路探活、本地语义检索、追加式信誉与综合报告；当用户要「查某个 Agent 可不可信 / 验签 / 探活 / 按意图找 Agent / 记一条调用信誉 / 发现本机执行端」时使用。
 ---
 
-# loadstar Skill
+# lodestar Skill
 
 这是研究预览、本地优先的工具箱，不是门户。不做广播、支付、联邦发现，也不替用户拍板。
 
@@ -17,16 +17,16 @@ description: 厂商中立、可自建的 Agent 发现与信任工具箱。摄取
 入口是安装时生成的启动器（已内置独立数据目录，无需再加 `--data-dir`）：
 
 ```bash
-loadstar ingest <card-or-server.json>        # 摄取并校验，入库
-loadstar list                                # 列出已收录
-loadstar verify <id> --jwks <jwks.json>      # JCS+JWS 验签
-loadstar probe <id> [--card-uri <url>]       # is_healthy / conformance / task_conformance
-loadstar search "<自然语言意图>"             # 本地语义检索（中英文）
-loadstar repute <id> --rating 5 --reviewer <谁> --note "<真实结果>"
-loadstar report <id> --jwks <jwks.json>      # 综合信任报告
-loadstar discover [--dry-run]                # 只读发现五个本机真实执行端
-loadstar probe-exec <id>                     # 对执行端做真实 ACP initialize 存活探测
-loadstar mcp --jwks <jwks.json>              # 启动 MCP stdio server
+lodestar ingest <card-or-server.json>        # 摄取并校验，入库
+lodestar list                                # 列出已收录
+lodestar verify <id> --jwks <jwks.json>      # JCS+JWS 验签
+lodestar probe <id> [--card-uri <url>]       # is_healthy / conformance / task_conformance
+lodestar search "<自然语言意图>"             # 本地语义检索（中英文）
+lodestar repute <id> --rating 5 --reviewer <谁> --note "<真实结果>"
+lodestar report <id> --jwks <jwks.json>      # 综合信任报告
+lodestar discover [--dry-run]                # 只读发现五个本机真实执行端
+lodestar probe-exec <id>                     # 对执行端做真实 ACP initialize 存活探测
+lodestar mcp --jwks <jwks.json>              # 启动 MCP stdio server
 ```
 
 ## MCP 工具

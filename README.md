@@ -1,8 +1,8 @@
-# loadstar
+# lodestar
 
 **厂商中立、可自建的 Agent 发现与信任工具箱（MVP，研究预览）**。把 A2A Agent Card 与 MCP `server.json` 摄取进来，校验结构、核验签名、主动探测、按意图检索，并记录可移植的信誉数据；以 CLI 与 MCP server 两种形态暴露能力。
 
-> loadstar 是本项目对外名称；仓库名 `loadstar`，Python 包与 CLI 命令均为 `loadstar`。旧名 `pistis` / `agent-trust-kit` / `agenttrust` 仅见于历史与迁移说明。
+> lodestar 是本项目对外名称；仓库名 `lodestar`，Python 包与 CLI 命令均为 `lodestar`。旧名 `pistis` / `agent-trust-kit` / `agenttrust` 仅见于历史与迁移说明。
 
 定位：这是**中间件/工具箱，不是门户**。不做 Web 门户、不做广播流、不做支付、不做跨组织联邦。详见 `PRD.md`。
 
@@ -14,8 +14,8 @@
 - 本项目不调用任何付费服务；演示与自检无需外网（探测走本地 mock Agent）。
 
 ```bash
-git clone https://github.com/JohnsonYangJS/loadstar.git
-cd loadstar
+git clone https://github.com/JohnsonYangJS/lodestar.git
+cd lodestar
 python3 -m pip install -e .            # 或直接用 PYTHONPATH=. 运行
 python3 -m pip install pytest          # 仅测试需要
 ```
@@ -32,33 +32,33 @@ bash run_demo.sh
 
 ```bash
 # 初始化
-python3 -m loadstar.cli init
+python3 -m lodestar.cli init
 
 # 摄取（A2A 卡 / MCP server.json）
-python3 -m loadstar.cli ingest samples/agent-cards/weather.json
-python3 -m loadstar.cli ingest samples/mcp-servers/server.json
+python3 -m lodestar.cli ingest samples/agent-cards/weather.json
+python3 -m lodestar.cli ingest samples/mcp-servers/server.json
 
 # 列出 / 检索
-python3 -m loadstar.cli list
-python3 -m loadstar.cli search "合同审查"
-python3 -m loadstar.cli search "weather forecast"
+python3 -m lodestar.cli list
+python3 -m lodestar.cli search "合同审查"
+python3 -m lodestar.cli search "weather forecast"
 
 # 签名核验（用仓库自带的公钥 JWKS）
-python3 -m loadstar.cli verify <id> --jwks samples/keys/jwks.json
+python3 -m lodestar.cli verify <id> --jwks samples/keys/jwks.json
 
 # 主动探测（card-uri 指向本地 mock）
-python3 -m loadstar.cli probe <id> --card-uri http://127.0.0.1:8801/.well-known/agent-card.json
+python3 -m lodestar.cli probe <id> --card-uri http://127.0.0.1:8801/.well-known/agent-card.json
 
 # 信誉与综合报告
-python3 -m loadstar.cli repute <id> --rating 5 --reviewer alice --note "调用成功"
-python3 -m loadstar.cli report <id> --jwks samples/keys/jwks.json
+python3 -m lodestar.cli repute <id> --rating 5 --reviewer alice --note "调用成功"
+python3 -m lodestar.cli report <id> --jwks samples/keys/jwks.json
 
 # 发现本机真实执行端 / 探测其存活（只读，不读凭据）
-python3 -m loadstar.cli discover
-python3 -m loadstar.cli probe-exec <exec-id>
+python3 -m lodestar.cli discover
+python3 -m lodestar.cli probe-exec <exec-id>
 
 # 启动一个 mock Agent
-python3 -m loadstar.cli mock-agent --port 8801 --card samples/agent-cards/weather.json --mode ok
+python3 -m lodestar.cli mock-agent --port 8801 --card samples/agent-cards/weather.json --mode ok
 ```
 
 数据写在 `data/store.json`（记录）与 `data/reputation.jsonl`（追加式信誉事件）；`data/` 已被 `.gitignore` 排除。
@@ -71,7 +71,7 @@ python3 -m loadstar.cli mock-agent --port 8801 --card samples/agent-cards/weathe
 
 ```bash
 python3 samples/make_demo_key.py
-python3 -m loadstar.cli sign samples/agent-cards/finance.json \
+python3 -m lodestar.cli sign samples/agent-cards/finance.json \
   --key samples/keys/demo_private.pem --kid demo-key-1 \
   --jku https://example.com/.well-known/jwks.json \
   --out samples/agent-cards/finance.signed.json
@@ -80,7 +80,7 @@ python3 -m loadstar.cli sign samples/agent-cards/finance.json \
 ## 作为 MCP server 挂载
 
 ```bash
-python3 -m loadstar.cli mcp --jwks samples/keys/jwks.json
+python3 -m lodestar.cli mcp --jwks samples/keys/jwks.json
 ```
 
 stdio JSON-RPC，暴露 `search_agents` / `get_agent` / `list_agents` / `verify_agent` / `probe_agent` / `discover_exec_endpoints` / `probe_exec_agent` / `record_reputation` 八个工具。Claude Code / Codex 的 MCP 配置示例（命令路径按实际填写）：
@@ -88,10 +88,10 @@ stdio JSON-RPC，暴露 `search_agents` / `get_agent` / `list_agents` / `verify_
 ```json
 {
   "mcpServers": {
-    "loadstar": {
+    "lodestar": {
       "command": "python3",
-      "args": ["-m", "loadstar.cli", "mcp", "--jwks",
-               "/path/to/loadstar/samples/keys/jwks.json"]
+      "args": ["-m", "lodestar.cli", "mcp", "--jwks",
+               "/path/to/lodestar/samples/keys/jwks.json"]
     }
   }
 }
@@ -103,25 +103,25 @@ stdio JSON-RPC，暴露 `search_agents` / `get_agent` / `list_agents` / `verify_
 printf '%s\n' \
  '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
  '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_agents","arguments":{}}}' \
- | python3 -m loadstar.cli mcp
+ | python3 -m lodestar.cli mcp
 ```
 
 ## 模块
 
 | 文件 | 职责 |
 |---|---|
-| `loadstar/models.py` | 统一数据模型（AgentRecord / 各信号 / 报告） |
-| `loadstar/ingest.py` | 摄取 A2A Card 与 MCP server.json 并归一化 |
-| `loadstar/validate.py` | 最小 schema 校验 |
-| `loadstar/signing.py` | JCS(RFC 8785) 规范化 + JWS 签发/核验（ES256/RS256/EdDSA） |
-| `loadstar/probe.py` | `is_healthy` / `conformance` / `task_conformance` 三信号与分类 |
-| `loadstar/exec_adapter.py` | 只读发现本机真实执行端，经 ACP 握手探活（source=exec） |
-| `loadstar/match.py` | 本地 TF-IDF 语义检索（中英文） |
-| `loadstar/reputation.py` | 追加式信誉事件与聚合 |
-| `loadstar/pipeline.py` | 可解释综合信任分 |
-| `loadstar/mcp_server.py` | MCP stdio server |
-| `loadstar/cli.py` | 命令行入口 |
-| `loadstar/mock_agent.py` | 本地 mock A2A Agent（演示探测） |
+| `lodestar/models.py` | 统一数据模型（AgentRecord / 各信号 / 报告） |
+| `lodestar/ingest.py` | 摄取 A2A Card 与 MCP server.json 并归一化 |
+| `lodestar/validate.py` | 最小 schema 校验 |
+| `lodestar/signing.py` | JCS(RFC 8785) 规范化 + JWS 签发/核验（ES256/RS256/EdDSA） |
+| `lodestar/probe.py` | `is_healthy` / `conformance` / `task_conformance` 三信号与分类 |
+| `lodestar/exec_adapter.py` | 只读发现本机真实执行端，经 ACP 握手探活（source=exec） |
+| `lodestar/match.py` | 本地 TF-IDF 语义检索（中英文） |
+| `lodestar/reputation.py` | 追加式信誉事件与聚合 |
+| `lodestar/pipeline.py` | 可解释综合信任分 |
+| `lodestar/mcp_server.py` | MCP stdio server |
+| `lodestar/cli.py` | 命令行入口 |
+| `lodestar/mock_agent.py` | 本地 mock A2A Agent（演示探测） |
 
 ## 信任边界（重要，务必如实转述）
 

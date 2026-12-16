@@ -2,7 +2,7 @@ import copy
 import json
 from pathlib import Path
 
-from loadstar.signing import verify_card
+from lodestar.signing import verify_card
 
 ROOT = Path(__file__).resolve().parent.parent
 CARD = ROOT / "samples/agent-cards/finance.signed.json"

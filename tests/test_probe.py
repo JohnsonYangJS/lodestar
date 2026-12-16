@@ -4,9 +4,9 @@ from pathlib import Path
 
 from http.server import ThreadingHTTPServer
 
-from loadstar.ingest import ingest
-from loadstar.mock_agent import make_handler
-from loadstar.probe import probe_record
+from lodestar.ingest import ingest
+from lodestar.mock_agent import make_handler
+from lodestar.probe import probe_record
 
 ROOT = Path(__file__).resolve().parent.parent
 CARDS = ROOT / "samples/agent-cards"

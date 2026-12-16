@@ -162,7 +162,7 @@ class MCPApp:
             return {"jsonrpc": "2.0", "id": mid, "result": {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "loadstar", "version": "0.1.0"},
+                "serverInfo": {"name": "lodestar", "version": "0.1.0"},
             }}
         if method in ("notifications/initialized", "initialized"):
             return None

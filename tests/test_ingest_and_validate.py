@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from loadstar.ingest import detect_kind, ingest
-from loadstar.validate import validate_record
+from lodestar.ingest import detect_kind, ingest
+from lodestar.validate import validate_record
 
 ROOT = Path(__file__).resolve().parent.parent
 CARDS = ROOT / "samples/agent-cards"

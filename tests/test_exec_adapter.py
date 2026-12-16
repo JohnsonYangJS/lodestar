@@ -1,8 +1,8 @@
 """执行端适配器测试：全部用 fake 观测，不驱动真实二进制、不读凭据。"""
 
-from loadstar.exec_adapter import build_record, probe_exec
-from loadstar.models import AgentRecord
-from loadstar.validate import validate_record
+from lodestar.exec_adapter import build_record, probe_exec
+from lodestar.models import AgentRecord
+from lodestar.validate import validate_record
 
 
 def _fake_obs(key, *, alive=False, acp=True, health=True, **over):
@@ -63,7 +63,7 @@ def test_openclaw_health_adds_ws_endpoint():
 
 
 def test_probe_exec_alive(monkeypatch):
-    import loadstar.exec_adapter as ea
+    import lodestar.exec_adapter as ea
     monkeypatch.setattr(ea, "acp_handshake", lambda cmd, timeout=20: {
         "alive": True, "latency_ms": 654, "title": "MiniMax Code",
         "version": "0.8.8", "capability_keys": ["loadSession"],
@@ -77,7 +77,7 @@ def test_probe_exec_alive(monkeypatch):
 
 
 def test_probe_exec_no_acp_is_null_not_false(monkeypatch):
-    import loadstar.exec_adapter as ea
+    import lodestar.exec_adapter as ea
     monkeypatch.setattr(
         ea, "acp_handshake", lambda cmd, timeout=20: (_ for _ in ()).throw(
             AssertionError("不应为无 ACP 端发起握手")))
@@ -89,7 +89,7 @@ def test_probe_exec_no_acp_is_null_not_false(monkeypatch):
 
 
 def test_probe_exec_dead_acp(monkeypatch):
-    import loadstar.exec_adapter as ea
+    import lodestar.exec_adapter as ea
     monkeypatch.setattr(ea, "acp_handshake", lambda cmd, timeout=20: {
         "alive": False, "latency_ms": -1, "note": "超时",
     })
