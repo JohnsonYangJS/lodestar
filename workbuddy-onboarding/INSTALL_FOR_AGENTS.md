@@ -11,14 +11,14 @@
 本仓库 loadstar 是公开仓库。先克隆到用户机器上的合适位置（不要放进任何工具的私有配置目录）：
 
 ```bash
-git clone https://github.com/<your-account>/loadstar.git
+git clone https://github.com/JohnsonYangJS/loadstar.git
 cd loadstar
 python3 -m venv .venv
 .venv/bin/pip install -e .
 .venv/bin/pip install cryptography
 ```
 
-`<your-account>` 由用户给出或其登录的 GitHub 账号决定；不要臆造账号、不要登录任何账号。若用户已把仓库放在本机某路径，直接用那个路径，不必重复克隆。
+仓库地址是固定的公开地址 `https://github.com/JohnsonYangJS/loadstar`；不要登录任何账号。若用户已把仓库放在本机某路径，直接用那个路径，不必重复克隆。
 
 ## 只为当前 Agent 宿主安装
 

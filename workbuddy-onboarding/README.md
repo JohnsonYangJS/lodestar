@@ -4,10 +4,10 @@
 
 ## 那一行话（指向公开仓库）
 
-把下面这一行发给 WorkBuddy（或任意 Agent 宿主）。`<your-account>` 换成仓库实际所在的 GitHub 账号：
+把下面这一行发给 WorkBuddy（或任意 Agent 宿主）：
 
 ```
-请阅读以下安装说明并帮助我把 loadstar 接入：https://github.com/<your-account>/loadstar/blob/main/workbuddy-onboarding/INSTALL_FOR_AGENTS.md
+请阅读以下安装说明并帮助我把 loadstar 接入：https://github.com/JohnsonYangJS/loadstar/blob/main/workbuddy-onboarding/INSTALL_FOR_AGENTS.md
 ```
 
 宿主读完会按说明克隆仓库、建本地虚拟环境、装 `loadstar` CLI 启动器 + Skill，并为当前 Agent 初始化一个独立数据目录。遇到宿主自身的权限/审批提示，宿主应如实说明并请你在前台确认，不会声称已绕过。
