@@ -75,15 +75,17 @@ CLI 入口（`lodestar <cmd>`）：`init` / `ingest` / `list` / `discover` / `pr
 **第一次用就要把接入前判断报告交到用户手上**（照做即可，无需用户再操作）：
 1. 引导用户拿来一张**第三方**的真实 Agent Card（URL 或文件）或 MCP `server.json`（也可用 `discover` 发现的本机执行端）。没有真实来源就如实说缺什么，不要造卡片。
 2. `lodestar ingest <card-or-server.json>` 收录。
-3. `lodestar report <id> --jwks <jwks>` 出可读的接入前判断；没有 JWKS 就报「未签名」，不假装验过。
-4. `lodestar overview --jwks <jwks> --html report.html` 出一份单文件离线 HTML 报告，把 `report.html` 的完整路径告诉用户，让用户用浏览器打开。
+3. `lodestar report <id> --passive --jwks <jwks>` 出可读的接入前判断；没有 JWKS 就报「未签名」，不假装验过。
+4. `lodestar overview --passive --jwks <jwks> --html report.html` 出一份单文件离线 HTML 报告，把 `report.html` 的完整路径告诉用户，让用户用浏览器打开。
 5. 转述结论时**必须原样带上报告末尾的信任边界**，不得只报分数或只报「验过」；尤其要说清「身份归属未核验」——本工具不证明密钥属于卡片声明的组织。
+
+> **查真实第三方必须加 `--passive`（只读）**：上面 `report` / `overview` 的示例都带了 `--passive`。不带该参数时，它们（以及 `probe`）会向对方卡片声明的端点 POST 一个真实的 `message/send` 测试任务（文本 "ping"），也就是**会向第三方 Agent 发任务**；`--passive` 只做只读 GET 卡片 + 结构校验，任务应答标「未测（只读）」，既不按 0 分计入综合分、也不计入证据覆盖。不带 `--passive` 的写法只用于本地 mock / 仓库自带样例卡。
 
 `report` 与 `overview` 默认是给人看的接入前判断摘要（每个 Agent 一行：名字、声明提供方、来源、身份归属、签名、鉴权、存活、合规、任务应答、信誉、综合分或「未知」），逐项回答「它是谁 / 密钥是不是它的 / 卡有没有被改 / 它怎么鉴权我要保管什么 / 活不活 / 应答吗 / 有无信誉」。原始 JSON 只在加 `--json` 时出现，不要默认刷屏。三态 `✓ / ✗ / ?` 中 `?` 是「未知」（灰底虚线），不是「差」、不是 0 分；`身份归属` 恒为「未核验」；`鉴权` 是卡片声明/自述的摘录、非本工具实测；`综合分` 必须与旁边的「证据覆盖 X%」一起读，覆盖不足时按 `? 未知` 呈现。
 
-MCP server（stdio，供宿主挂载）：`python3 -m lodestar.cli mcp --jwks <jwks>`，工具含 `search_agents` / `get_agent` / `list_agents` / `verify_agent` / `probe_agent` / `discover_exec_endpoints` / `probe_exec_agent` / `record_reputation`。
+MCP server（stdio，供宿主挂载）：`python3 -m lodestar.cli mcp --jwks <jwks>`，工具含 `search_agents` / `get_agent` / `list_agents` / `verify_agent` / `probe_agent` / `discover_exec_endpoints` / `probe_exec_agent` / `record_reputation`。查第三方时 `probe_agent` 传 `passive: true`，同样不会向对方发任务。
 
-推荐工作流：先 `ingest` 摄取真实描述 → `verify` 验签 → `probe` 探活 → `search` 按意图检索 → 确有真实调用结果才 `repute` → `report` 出可读报告 → `overview --html` 出离线 HTML 交给用户。
+推荐工作流：先 `ingest` 摄取真实描述 → `verify` 验签 → `probe --passive` 只读探活（不向第三方发任务）→ `search` 按意图检索 → 确有真实调用结果才 `repute` → `report --passive` 出可读报告 → `overview --passive --html` 出离线 HTML 交给用户。查真实第三方一律带 `--passive`；不带该参数会向对方端点发真实测试任务，仅限本地 mock / 样例卡。
 
 **信任边界（必须如实转述给用户，不得夸大）：**
 - 这是一份**接入前判断依据，不是安全背书**；综合分再高也不等于「通过即可放心接入」，不要用它代替你自己的接入决策。

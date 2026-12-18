@@ -74,10 +74,12 @@ bash run_demo.sh
 **第一次用**（照 `workbuddy-onboarding/INSTALL_FOR_AGENTS.md` 装好后即可）：
 1. `lodestar --version` 成功 → 工具就绪；
 2. `lodestar ingest <第三方的 Agent Card / server.json>` → 收录成功并返回 id；没有真实来源就如实说缺什么，不造卡；
-3. `lodestar report <id> --jwks <jwks>` → 一段可读的接入前判断，且**同时**附上信任边界；
-4. `lodestar overview --html report.html` → 一份可离线打开的单文件 HTML 报告，可直接交给一起做接入决策的人看。
+3. `lodestar report <id> --passive --jwks <jwks>` → 一段可读的接入前判断，且**同时**附上信任边界；
+4. `lodestar overview --passive --html report.html` → 一份可离线打开的单文件 HTML 报告，可直接交给一起做接入决策的人看。
 
-**之后每查一个第三方**：`lodestar report <id>` 或 `lodestar overview`。一屏内逐项回答接入前该问的问题：
+> **查真实第三方必须加 `--passive`（只读）**：上面的 `report` / `overview`（以及 `probe`）不带该参数时，会向对方卡片声明的端点 POST 一个真实的 `message/send` 测试任务（文本 "ping"）——也就是**会向第三方 Agent 发任务**。`--passive` 只做只读 GET 卡片 + 结构校验，任务应答标「未测（只读）」。不带 `--passive` 的写法只用于本地 mock 与仓库自带样例卡，详见下方「查真实第三方时加 `--passive`」。
+
+**之后每查一个第三方**：`lodestar report <id> --passive` 或 `lodestar overview --passive`。一屏内逐项回答接入前该问的问题：
 
 - **它是谁**：`声明提供方`（只是卡片自述，未做外部身份核验）+ 来源；
 - **密钥是不是它的**：`身份归属`——**恒为「未核验」**。本工具不证明密钥属于声明的组织，不替你做域名持有证明；
@@ -93,12 +95,13 @@ bash run_demo.sh
 
 **哪些结论必须同时带边界**：签名、身份归属、鉴权、存活、综合分这几类结论，任何一次呈现（终端或 HTML）都必须同时出现——验签通过 ≠ 组织身份属实 ≠ 输出可靠；信号缺失给「未知」而非 0 分；鉴权是卡片声明/自述、不是本工具实测；执行端「未知」是「无法判定」不是「死」；研究预览、本地优先，这是工具箱不是门户。HTML 报告底部固定印有这段文字。
 
-**查真实第三方时加 `--passive`**：对方的描述是不可信数据，只读检查绝不向它声明的端点发送真实任务。
+**查真实第三方时加 `--passive`（只读）**：对方的描述是不可信数据，只读检查绝不向它声明的端点发送真实任务。**不带 `--passive` 时，`report` / `overview` / `probe` 会向对方端点 POST 一个真实的 `message/send` 测试任务（文本 "ping"），即向第三方 Agent 发任务——首次试用陌生第三方务必加 `--passive`；不带该参数的写法只用于本地 mock 与仓库自带样例卡。**
 ```bash
 python3 -m lodestar.cli ingest https://example.com/.well-known/agent-card.json
 python3 -m lodestar.cli report <id> --passive --html one.html
+python3 -m lodestar.cli overview --passive --html report.html
 ```
-`--passive` 下任务应答恒为「未测（只读）」，既不按 0 分计入综合分、也不计入证据覆盖。MCP 的 `probe_agent` 工具同样支持 `passive: true`。
+`--passive` 只做 GET 卡片 + 结构校验，任务应答恒为「未测（只读）」，既不按 0 分计入综合分、也不计入证据覆盖。MCP 的 `probe_agent` 工具同样支持 `passive: true`。
 
 **真实生态只读试点（2026-12-16）**：对 A2A Registry 与 MCP 官方 Registry 的 12 个真实对象做过只读检查，全程只发 GET、未向任何第三方发送任务。结论（能判断的比例、「未知」来源、口径冲突与误导点）见 [`docs/third-party-findings.md`](docs/third-party-findings.md)：2 / 12 因描述取不到能给出明确否定，10 / 12 只能停留在「地址通、字段齐」，0 / 12 能给出肯定结论。试点时用的是**修正前**口径，10 个可达对象整齐落在 60/100；本轮修正后，同类对象（实测 AI SENSE 卡片）重跑为「30/100 · 证据覆盖 30%」并标为 `? 未知`。一句话：当前报告能回答「地址通不通、字段齐不齐」，还不能回答「是不是它自称的那家、靠不靠谱」。这些是对 2026-12-16 某次观测的记录，不是对任何被检对象的评价。
 

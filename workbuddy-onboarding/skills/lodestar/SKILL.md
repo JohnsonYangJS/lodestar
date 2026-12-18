@@ -23,17 +23,19 @@ lodestar 是**接入方一侧的接入前检查工具**：用户拿它是为了�
 lodestar ingest <card-or-server.json>        # 摄取并校验，入库
 lodestar list                                # 列出已收录
 lodestar verify <id> --jwks <jwks.json>      # JCS+JWS 验签
-lodestar probe <id> [--card-uri <url>]       # is_healthy / conformance / task_conformance
+lodestar probe <id> --passive [--card-uri <url>]  # 只读检查：GET 卡片 + 结构校验，不发任务（查第三方必加）
 lodestar search "<自然语言意图>"             # 本地语义检索（中英文）
 lodestar repute <id> --rating 5 --reviewer <谁> --note "<真实结果>"
-lodestar report <id> --jwks <jwks.json>      # 可读信任报告（默认；--json 出原始信号）
-lodestar report <id> --html one.html         # 单 Agent 的单文件离线 HTML 报告
-lodestar overview [--jwks <jwks.json>]       # 全部 Agent 一眼看懂的摘要表（十秒可读）
-lodestar overview --html report.html [--jwks <jwks.json>]  # 单文件离线 HTML 报告
+lodestar report <id> --passive --jwks <jwks.json>  # 可读信任报告（查第三方必加 --passive；--json 出原始信号）
+lodestar report <id> --passive --html one.html  # 单 Agent 的单文件离线 HTML 报告
+lodestar overview --passive [--jwks <jwks.json>]  # 全部 Agent 摘要表（查第三方必加 --passive）
+lodestar overview --passive --html report.html [--jwks <jwks.json>]  # 单文件离线 HTML 报告
 lodestar discover [--dry-run]                # 只读发现五个本机真实执行端
 lodestar probe-exec <id>                     # 对执行端做真实 ACP initialize 存活探测
 lodestar mcp --jwks <jwks.json>              # 启动 MCP stdio server
 ```
+
+> **查真实第三方一律加 `--passive`（只读）**：`report` / `overview` / `probe` 不带该参数时，会向对方卡片声明的端点 POST 一个真实的 `message/send` 测试任务（文本 "ping"）——也就是**会向第三方 Agent 发任务**。`--passive` 只做 GET 卡片 + 结构校验，任务应答标「未测（只读）」。不带 `--passive` 的写法只用于本地 mock 与仓库自带样例卡。MCP 的 `probe_agent` 传 `passive: true`。
 
 ## MCP 工具
 宿主挂载后可用：`search_agents` / `get_agent` / `list_agents` / `verify_agent` / `probe_agent` / `discover_exec_endpoints` / `probe_exec_agent` / `record_reputation`。挂载命令见 `INSTALL_FOR_AGENTS.md`。
@@ -41,10 +43,10 @@ lodestar mcp --jwks <jwks.json>              # 启动 MCP stdio server
 ## 推荐工作流（接入前判断一个陌生第三方）
 1. `ingest` 摄取**第三方**真实描述；来源不可得就如实说缺什么，不要造卡片。
 2. `verify` 验签；没有受信任 JWKS 就报 `unsigned`，不假装验过。记住：验签只证明完整性，不证明密钥属于声明的组织。
-3. `probe` 探活；区分「活着且是 A2A」「活着但不是 A2A」「真死」。
+3. `probe --passive` 只读探活（不向第三方发任务）；区分「活着且是 A2A」「活着但不是 A2A」「真死」。
 4. `search` 按意图检索，结果带分数与描述。
 5. 只有确有真实调用结果才 `repute`；没有事件就别记（没有真实调用就没有信誉）。
-6. `report` 出接入前判断报告、`overview --html` 出离线 HTML，把报告路径交给用户，并原样转述报告末尾的信任边界。
+6. `report --passive` 出接入前判断报告、`overview --passive --html` 出离线 HTML，把报告路径交给用户，并原样转述报告末尾的信任边界。
 
 ## 接入方看到什么 / 报告怎么读
 - 终端 `overview` 是一张表：每个 Agent 一行，含名字、声明提供方、来源、身份归属、签名、鉴权、存活、结构合规、任务应答、信誉、综合分或「未知」；原始 JSON 用 `--json` 才出，不刷屏。
@@ -58,4 +60,5 @@ lodestar mcp --jwks <jwks.json>              # 启动 MCP stdio server
 - 信号缺失给「未知」而非 0，绝不伪造信任分；2026-12-16 已修正口径（此前试点中可达对象整齐 60/100 的偏差已修）：缺失信号不计分、分数与证据覆盖同时呈现、覆盖不足按「未知」显示。不要当成有意义的评级或「通过即可放心」。
 - 鉴权一栏只摘录卡片声明/自述，不是本工具实测；未声明就如实说未声明，绝不把「未声明鉴权」讲成「安全」，也不读取或转述任何真实凭据内容。
 - 执行端 `alive=null` 表示「无可用接口、无法判定」，不是「死」。WorkBuddy 本机 GUI 版本来就没有可驱动接口，这是正常结论。
+- 查真实第三方一律用 `--passive` 只读检查：不带该参数，`report` / `overview` / `probe` 会向对方端点发真实 `message/send` 测试任务；`--passive` 下任务应答为「未测（只读）」，不计分、不计入证据覆盖。不带 `--passive` 仅限本地 mock / 样例卡。
 - 不读、不打印、不外发任何凭据；不登录；不联网；不随意公开或部署仓库；不接付费服务。
